@@ -1,0 +1,28 @@
+# QNX SDP 8.0, target: QEMU x86_64, toolchain: qcc -Vgcc_ntox86_64
+# Build with: mkqnximage --type=qemu --arch=x86_64 --build
+# (in the directory containing this file, after sourcing qnxsdp-env.sh)
+# STATUS: NOT yet verified — needs QNX SDP 8.0 (myQNX account, Park step).
+[virtual=x86_64,elf] .bootstrap = {
+    startup-x86_64 -v
+    PATH=/proc/boot:/bin:/usr/bin LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto-smp-instr -v
+}
+
+[+script] .script = {
+    procmgr_symlink ../../proc/boot/libc.so.4 /usr/lib/ldqnx.so.2
+    display_msg "QNX RT-Guard demo image booting..."
+    # watchdog agent auto-starts at boot (it is copied into the image
+    # below); the shell stays open for inspection afterwards.
+    /proc/boot/rt_watchdog &
+    reopen /dev/con1
+    [+session] esh
+}
+
+[type=link] /bin/sh=/proc/boot/esh
+[type=link] /usr/lib/ldqnx.so.2=/proc/boot/libc.so.4
+
+libc.so.4
+libm.so.3
+libsocket.so.3
+
+[data=copy]
+rt_watchdog=/proc/boot/rt_watchdog

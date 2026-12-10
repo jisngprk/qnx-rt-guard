@@ -1,0 +1,30 @@
+TRACEPRINTER version 1.02
+TRACEPARSER LIBRARY version 1.02
+ -- HEADER FILE INFORMATION --
+      TRACE_FILE_NAME:: rt_watchdog.kev
+           TRACE_DATE:: Fri Dec 11 01:00:00 2026
+      TRACE_VER_MAJOR:: 1
+      TRACE_VER_MINOR:: 01
+  TRACE_LITTLE_ENDIAN:: TRUE
+       TRACE_ENCODING:: 16 byte events
+        TRACE_BOOT_DATE:: Fri Dec 11 00:59:00 2026
+ TRACE_CYCLES_PER_SEC:: 1000000
+        TRACE_CPU_NUM:: 1
+        TRACE_SYSNAME:: QNX
+       TRACE_NODENAME:: localhost
+    TRACE_SYS_RELEASE:: 8.0
+        TRACE_MACHINE:: x86_64
+ TRACE_TRACELOGGER_ARGS:: tracelogger -f /tmp/trace.kev -s 5
+ -- KERNEL EVENTS --
+t:0x00000000 CPU:00 CONTROL: BUFFER sequence = 1, num_events = 9
+t:0x00000000 CPU:00 PROCESS :PROCCREATE_NAME
+                    ppid:0
+                     pid:100
+                    name:proc/boot/rt_watchdog
+t:0x000003e8 CPU:00 THREAD  :THCREATE      pid:100 tid:1
+t:0x000003e8 CPU:00 THREAD  :THREADY       pid:100 tid:1
+t:0x000003e8 CPU:00 THREAD  :THRUNNING     pid:100 tid:1
+t:0x000007d0 CPU:00 THREAD  :THMUTEX       pid:100 tid:2
+t:0x00000bb8 CPU:00 THREAD  :THRUNNING     pid:100 tid:2
+t:0x00000fa0 CPU:00 THREAD  :THRUNNING     pid:100 tid:1
+t:0x00001388 CPU:00 THREAD  :THNANOSLEEP   pid:100 tid:1

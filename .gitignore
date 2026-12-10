@@ -1,0 +1,28 @@
+# Python / build artifacts
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets — never commit (checked before every push; see PHASE2.md)
+.env
+.env.*
+*.env
+*credentials*
+*secret*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+!id_ed25519.pub
+*.token
+*.pat
+
+# Local / generated artifacts
+/tmp/
+*.log
+rt_watchdog
+rt_watchdog_linux
+*.ifs
+*.img
+qnxvm/
+qnx-target/
