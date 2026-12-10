@@ -116,3 +116,96 @@ exit 2로 차단하는 항목이다. 상세 절차·링크는 `RESEARCH.md` §7�
 5. **에이전트**: Park이 QEMU 로그·수치를 주면 README·SUBMISSION·영상
    스크립트의 `[QEMU: …]` 부분을 실제 수치로 교체하고, 실제 tracelogger
    출력으로 컨버터를 재확인한다.
+
+---
+
+## 6. EVALUATION LOOP (2026-12-11 02:00–02:04 KST — 독립 평가 지적 재검증 + 수정)
+
+평가 스냅샷 01:45–01:56 KST는 2차 개발과 병렬 진행이라, 결함별로
+"2차에서 이미 수정" 주장을 코드·테스트로 직접 재검증했다. 아래 표의
+검증은 전부 이 VM에서 직접 실행한 결과다 (계정 생성·제출·결제 없음).
+
+### 6.1 결함별 수정 여부 (검증 테스트 결과 포함)
+
+| # | 평가 지적 | 상태 | 검증 (직접 실행, 2026-12-11) |
+|---|---|---|---|
+| 1 | 메시지 패싱 미구현 (§3.3) — `MsgSend` 0건, `(void)msg`로 버림 | ✅ **수정 확인됨 (2차, 재검증 완료)** | `grep` 결과: `rt_watchdog.c`에 `MsgSend`(L120), `MsgReceive`(L148), `MsgReply`(L160), `ChannelCreate`+`name_attach`(L139–141), sensor `name_open` 재시도(L93–99) 전부 존재. `qnx_stubs.h`에 single-slot 랑데부 스텁으로 실제 송수신 교환. `sh scripts/build_linux.sh` → `sensor: 200 samples sent via MsgSend … late replies 0` / `control: received 200 samples via MsgReceive, replied 200 verdicts` / `Linux smoke test OK: 200 MsgSend/MsgReceive round-trips, 0 late replies.` 이번 실행 Linux 지터 69,010,105 ns — Linux 수치라 QNX 수치로 인용 금지. 추가 수정 없음. |
+| 2 | 데모 트레이스 PASS 공허 (§3.2) — priority 전부 0, 선점을 BLOCK으로 오표기 | ✅ **수정 확인됨 (2차, 재검증 완료)** | `examples/trace-demo.csv` 121 이벤트: priority가 sensor 30 / control 20 / telemetry 15 / logger 10으로 실제 기록됨, 이벤트 RUN 61 / PREEMPT 56 / BLOCK 4. `python3 -m qrtguard check-trace examples/trace-demo.csv` → WARN, 역전 4건 (1650/1050/1050/1650 us) — 시뮬레이터 수치와 동일. `verify.sh`의 `demo trace -> check-trace flags 4 priority inversions` PASS. 추가 수정 없음. |
+| 3 | 데모 종료 코드 1 (§3.1) — WARN인 ON 데모도 exit 1 | ✅ **수정 확인됨 (2차, 재검증 완료)** | `demo` (ON, WARN) exit **0**, `demo --no-inheritance` (FAIL) exit **1**, `check-trace` (WARN) exit **0**. 종료 코드 정책 PASS/WARN→0, FAIL→1로 테스트에 고정됨. 추가 수정 없음. |
+| 4 | buildfile에 rt_watchdog 자동 실행 누락 (§3.4) | ✅ **수정 확인됨 (2차, 재검증 완료)** | `target/qnx-demo.build` `.script`에 `/proc/boot/rt_watchdog &` 존재 (esh 세션 유지). `check-buildfile` OK, buildfile 자동 실행 라인 테스트 단언됨. 단, 자동 실행 자체는 QEMU에서만 확인 가능 (아래 §6.2 참조). 추가 수정 없음. |
+| 5 | QEMU 실증이 임계 경로 (§7-1) — Park myQNX 계정 없이 할 수 있는 준비 | ⚠️ **준비 완료 (실증은 Park 단계로 남음)** | `sh scripts/build_qnx.sh` → exit **2** (의도된 차단, qcc/SDP 없음 — 성공 가장 안 함). 이번 루프에서 새로 한 일: ① `docs/QEMU.md` 신규 작성 — `mkqnximage --run` 표준 부팅 경로, stock 이미지 우선 + SSH(localhost:2222) 배포, `sshd-auth` 누락 고지, user-mode 네트워킹 폴백, Park이 보내야 할 로그 체크리스트 (§6). JetBrains CLion 가이드(2026-11-30) + dev.to WSL2 가이드(2026-11-09 재현) 2차 출처 기준, **미재현이라 문서에 명시**. ② `scripts/build_qnx.sh`가 성공 시 QEMU 다음 단계를 출력하게 개선 + custom buildfile 소비 미검증 경고 추가. ③ `docs/CODELAB.md` Step 3의 플레이스홀더 `qemu-system-x86_64 … <image> …`를 `mkqnximage --run` 절차로 교체. ④ `docs/SUBMISSION.md`의 `[QEMU: …]`를 빈칸 채우기 형식(SDP 빌드 번호·지터 ns·late replies·수신/응답 수)으로 정리 + 폴백 문구 분리. ⑤ README의 미검증 주장 수정 (`mkqnximage … uses qnx-demo.build` 삭제) + `docs/QEMU.md` 연결, 낡은 숫자 정정 (verify 11→12 checks, 테스트 29→31개). |
+
+**이번 루프 최종 검증 (수정 후 재실행):** `sh scripts/verify.sh` →
+`verify: 12 passed, 0 failed`; `python3 -m unittest discover -s tests` →
+31 tests OK (verify.sh 경유); `sh -n scripts/build_qnx.sh` syntax OK;
+`python3 -m py_compile qrtguard/*.py` OK.
+
+**새로 발견한 주의점 (이번 루프, 수정은 문서화에 그침):** custom
+buildfile `target/qnx-demo.build`를 `mkqnximage`가 실제로 소비하는지는
+어느 출처에서도 확인되지 않았다. `scripts/build_qnx.sh`가 `target/`에서
+`mkqnximage --build`를 돌리는 것이 buildfile을 이미지 IFS로 쓰는지는
+미확인이다. 그래서 QEMU 절차는 stock 이미지 + SSH 배포를 정식 경로로
+하고, buildfile 자동 실행은 두 번째 단계로 분리했다. QEMU 실증 시
+자동 실행 여부를 반드시 확인해 보고할 것.
+
+### 6.2 공개 repo 준비 상태 (Park 지시 2026-12-11 01:59 KST 반영)
+
+- **Repo명:** `qnx-rt-guard` (kebab-case, `docs/SUBMISSION.md` 초안과 동일).
+- **Remote:** `https://github.com/jisngprk/qnx-rt-guard.git`
+  (`git remote -v` 확인 — fetch/push 모두 위 URL, origin).
+- **Git 상태:** `git init -b main` 완료, 로컬 커밋 1개
+  (`c18b2c9`, "QNX RT-Guard v0.2.0…", 33개 파일, 작업 트리 clean).
+  커밋 작성자 로컬 설정: Jisung Park <jisng.prk@gmail.com>.
+- **푸시 여부:** ❌ **실행하지 않음.** Park이 푸시 인증(토큰 등)을 아직
+  제공하지 않았고, GitHub에 `jisngprk/qnx-rt-guard` repo가 생성됐는지도
+  미확인이다. `git push`는 인증이 제공된 뒤에만 실행한다.
+- **푸시에 필요한 것 (Park 단계, 둘 중 하나):**
+  1. Park이 GitHub에서 공개 repo `jisngprk/qnx-rt-guard`를 생성하고,
+     PAT(classic, `repo` scope) 또는 fine-grained 토큰(repo contents
+     쓰기 권한)을 제공 → 에이전트가 `git push -u origin main` 실행.
+     (토큰은 채팅이 아니라 Secure Vault 등 안전한 경로로 전달할 것 —
+     토큰 값을 파일·보고서에 적지 마라.)
+  2. 또는 Park이 `gh CLI`로 인증한 뒤 직접 푸시
+     (`gh auth login` → `git push -u origin main`).
+  어느 쪽이든 repo 생성은 Park 계정에서만 가능하다 (에이전트는
+  계정 생성 금지).
+- **비밀정보 점검 (푸시 전, 2026-12-11 02:03 KST 실행):** ✅ 통과.
+  `ghp_`/`github_pat_`/`AKIA…`/개인 키(`BEGIN … PRIVATE KEY`)/`api_key=`/
+  `password=` 패턴 grep — **0건**. `.env`/`*.pem`/`*.key`/`*credentials*`/
+  `*.token` 파일 — **0개**. `.gitignore`를 비밀정보 제외 중심으로
+  강화했다 (`.env*`, `*.pem`, `*.key`, `id_rsa*`/`id_ed25519*` — 단
+  공개 키 `id_ed25519.pub`는 QEMU `--ssh-ident`용이라 예외,
+  `*credentials*`, `*secret*`, `*.token`, `*.pat`, 빌드 산출물
+  `rt_watchdog`, `*.ifs`, `*.img`, `qnxvm/` 등). `__pycache__` 제거 후
+  커밋했고, 추적 파일 33개(`git ls-files`)에 비밀정보·바이너리 없음.
+  LICENSE는 MIT (Copyright (c) 2026 Jisung Park), README·CODELAB·
+  SUBMISSION의 repo URL은 `https://github.com/jisngprk/qnx-rt-guard`로
+  통일했다.
+
+### 6.3 Park 직접 단계 (남은 것 — 에이전트가 할 수 없음)
+
+| # | 항목 | Park 단계 | 기한 |
+|---|---|---|---|
+| 1 | Devpost 등록 | qnx.devpost.com → Join Hackathon (무료) | 12-11 중 |
+| 2 | myQNX 라이선스 | qnx.com/getqnx → 계정 → 무료 QNX Everywhere 라이선스 accept + deploy | 12-11 중 |
+| 3 | SDP 8.0 설치 | QNX Software Center → `~/qnx800` (~6.4 GB) | 12-12 |
+| 4 | qcc 컴파일 + QEMU 검증 | `sh scripts/build_qnx.sh` → `docs/QEMU.md` 절차로 부팅 → `./rt_watchdog` 실행, 4줄 출력 + SDP 빌드 번호를 에이전트에 전달 | 12-12 |
+| 5 | GitHub 공개 repo 생성 + 푸시 인증 제공 | github.com/jisngprk → 공개 repo `qnx-rt-guard` 생성 → PAT 제공 (또는 gh CLI 직접 푸시). repo 생성되면 에이전트가 `git push -u origin main` 실행 | 12-13 |
+| 6 | 데모 영상 | `docs/DEMO_SCRIPT.md` 기준 녹화, YouTube **공개** 업로드 (<3분) | 12-13 |
+| 7 | Devpost 제출 | `docs/SUBMISSION.md` 필드대로 입력, 초안 저장 12-14까지, 최종 제출 마감 엄수 | **12-16 04:00 KST** |
+
+### 6.4 다음 행동
+
+1. **Park (지금 바로):** Devpost 등록 + myQNX 라이선스 accept/deploy +
+   GitHub에 `jisngprk/qnx-rt-guard` 공개 repo 생성.
+2. **Park (12-12):** SDP 설치 → `docs/QEMU.md` 절차로 QEMU 검증,
+   결과·로그를 에이전트에 전달 (실패 시 에이전트가 수정).
+3. **에이전트 (repo 생성 + 인증 제공되면):** `git push -u origin main`
+   실행 후 remote·공개 여부 확인, README·SUBMISSION의 repo 링크 동작
+   확인.
+4. **에이전트 (QEMU 로그 오면):** `docs/SUBMISSION.md`의 `[QEMU: …]`
+   빈칸을 실제 수치로 교체, README 검증 매트릭스의 QEMU 행 갱신,
+   실제 tracelogger 출력으로 컨버터 재확인, buildfile 자동 실행 여부
+   확인 결과 기록.
+5. **Park (12-13):** 데모 영상 녹화·YouTube 업로드.
+6. **Park (12-14):** Devpost 초안 저장 (QEMU 수치 나오면 교체).
