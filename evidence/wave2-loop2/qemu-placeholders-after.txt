@@ -1,0 +1,12 @@
+PHASE2.md:117:   스크립트의 `[QEMU: …]` 부분을 실제 수치로 교체하고, 실제 tracelogger
+PHASE2.md:136:| 5 | QEMU 실증이 임계 경로 (§7-1) — Park myQNX 계정 없이 할 수 있는 준비 | ⚠️ **준비 완료 (실증은 Park 단계로 남음)** | `sh scripts/build_qnx.sh` → exit **2** (의도된 차단, qcc/SDP 없음 — 성공 가장 안 함). 이번 루프에서 새로 한 일: ① `docs/QEMU.md` 신규 작성 — `mkqnximage --run` 표준 부팅 경로, stock 이미지 우선 + SSH(localhost:2222) 배포, `sshd-auth` 누락 고지, user-mode 네트워킹 폴백, Park이 보내야 할 로그 체크리스트 (§6). JetBrains CLion 가이드(2026-11-30) + dev.to WSL2 가이드(2026-11-09 재현) 2차 출처 기준, **미재현이라 문서에 명시**. ② `scripts/build_qnx.sh`가 성공 시 QEMU 다음 단계를 출력하게 개선 + custom buildfile 소비 미검증 경고 추가. ③ `docs/CODELAB.md` Step 3의 플레이스홀더 `qemu-system-x86_64 … <image> …`를 `mkqnximage --run` 절차로 교체. ④ `docs/SUBMISSION.md`의 `[QEMU: …]`를 빈칸 채우기 형식(SDP 빌드 번호·지터 ns·late replies·수신/응답 수)으로 정리 + 폴백 문구 분리. ⑤ README의 미검증 주장 수정 (`mkqnximage … uses qnx-demo.build` 삭제) + `docs/QEMU.md` 연결, 낡은 숫자 정정 (verify 11→12 checks, 테스트 29→31개). |
+PHASE2.md:206:4. **에이전트 (QEMU 로그 오면):** `docs/SUBMISSION.md`의 `[QEMU: …]`
+PHASE2.md:325:3. **에이전트 (QEMU 로그 오면):** `docs/SUBMISSION.md`의 `[QEMU: …]`
+PHASE2.md:348:**전수 검색:** `rg -n '\[QEMU:' README.md docs PHASE2.md report.html`.
+PHASE2.md:533:- 따라서 `docs/SUBMISSION.md`의 `[QEMU: …]` 빈칸을 교체하지 않았다.
+PHASE2.md:543:  - ⚠️ QEMU 수치가 오면 할 일 (에이전트): SUBMISSION `[QEMU: …]` 교체,
+PHASE2.md:574:3. **에이전트 (QEMU 로그 오면):** SUBMISSION `[QEMU: …]` 교체, README
+docs/SUBMISSION.md:152:[QEMU: RUN — fill from PHASE2.md §7.8; never paste this template as evidence]
+docs/SUBMISSION.md:162:- [ ] If QEMU numbers arrived after the draft: update the `[QEMU: …]`
+docs/QEMU.md:160:the agent replaces the `[QEMU: …]` placeholder in `docs/SUBMISSION.md`
+docs/DEMO_SCRIPT.md:51:[QEMU: SHOT4 — narration fields from PHASE2.md §7.8]

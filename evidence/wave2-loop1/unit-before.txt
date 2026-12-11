@@ -1,0 +1,48 @@
+$ python3 -m unittest discover -s tests
+.../home/hatch/workspace/hackathons/qnx/tests/../qrtguard/cli.py:110: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/hatch/workspace/hackathons/qnx/tests/../target/qnx-demo.build' mode='r' encoding='utf-8'>
+  text = open(args.buildfile, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/hatch/workspace/hackathons/qnx/tests/../qrtguard/cli.py:110: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp2iqsi31g.build' mode='r' encoding='utf-8'>
+  text = open(args.buildfile, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/hatch/workspace/hackathons/qnx/tests/../qrtguard/trace.py:98: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp3eliw_9c/demo.csv' mode='r' encoding='utf-8'>
+  text = open(path, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/hatch/workspace/hackathons/qnx/tests/../qrtguard/cli.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/hatch/workspace/hackathons/qnx/tests/../examples/traceprinter-sample.txt' mode='r' encoding='utf-8'>
+  text = open(args.traceprinter, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/hatch/workspace/hackathons/qnx/tests/../qrtguard/cli.py:132: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpb7fj6v5q/t.csv' mode='w' encoding='utf-8'>
+  open(args.out, "w", encoding="utf-8").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Events: 6  duration: 4000us  threads: proc/boot/rt_watchdog/1, proc/boot/rt_watchdog/2
+warning: skipped 1 traceprinter events (lifecycle / kernel-call / other classes)
+......./home/hatch/workspace/hackathons/qnx/tests/../qrtguard/report_html.py:68: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp5z5ppzzn/r.html' mode='w' encoding='utf-8'>
+  open(path, "w", encoding="utf-8").write(doc)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+............/home/hatch/workspace/hackathons/qnx/tests/../qrtguard/cli.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxjz_4h7f/tl.svg' mode='w' encoding='utf-8'>
+  open(args.out, "w", encoding="utf-8").write(svg)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/hatch/workspace/hackathons/qnx/tests/../qrtguard/report_html.py:68: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpcdwhbzua/r.html' mode='w' encoding='utf-8'>
+  open(path, "w", encoding="utf-8").write(doc)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/hatch/workspace/hackathons/qnx/tests/../qrtguard/report_html.py:68: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/qrtguard-tour-report.html' mode='w' encoding='utf-8'>
+  open(path, "w", encoding="utf-8").write(doc)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+............
+----------------------------------------------------------------------
+Ran 41 tests in 2.857s
+
+OK
+Buildfile /home/hatch/workspace/hackathons/qnx/tests/../target/qnx-demo.build: OK
+  info: {'qnx_version_mentioned': True, 'target_mentioned': 'QEMU'}
+Buildfile /tmp/tmp2iqsi31g.build: ISSUES
+  - no 'procnto' (QNX microkernel / process manager) line found
+  - no 'startup-*' binary (e.g. startup-x86_64) found
+  - no buildfile directives ([type=link] / [virtual=...]) found — is this a QNX buildfile?
+  - QNX version not stated in the buildfile (write e.g. '# QNX SDP 8.0, target qemu x86_64, qcc -Vgcc_ntox86_64')
+  - target (QEMU / hardware) not stated in the buildfile
+  - no libc reference found (most QNX apps link it; check the buildfile is complete)
+  info: {'qnx_version_mentioned': False, 'target_mentioned': None}
+Wrote /tmp/tmpb7fj6v5q/t.csv
+
+exit: 0

@@ -1,0 +1,12 @@
+$ grep -n -A 8 '\[+script\]' target/qnx-demo.build
+10:[+script] .script = {
+11-    procmgr_symlink ../../proc/boot/libc.so.4 /usr/lib/ldqnx.so.2
+12-    display_msg "QNX RT-Guard demo image booting..."
+13-    # watchdog agent auto-starts at boot (it is copied into the image
+14-    # below); the shell stays open for inspection afterwards.
+15-    /proc/boot/rt_watchdog &
+16-    reopen /dev/con1
+17-    [+session] esh
+18-}
+
+exit: 0

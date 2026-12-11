@@ -1,0 +1,9 @@
+command: python3 -m qrtguard check-buildfile target/qnx-demo.build
+captured: 2026-12-11 01:50 UTC
+base commit: 0e7a84f
+worktree: uncommitted changes included
+---
+Buildfile target/qnx-demo.build: OK
+  info: {'qnx_version_mentioned': True, 'target_mentioned': 'QEMU'}
+---
+exit: 0

@@ -95,7 +95,8 @@ def parse_jsonl(text: str, source: str = "<jsonl>") -> Trace:
 
 
 def load(path: str) -> Trace:
-    text = open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
     if path.endswith(".jsonl") or path.endswith(".json"):
         return parse_jsonl(text, source=path)
     return parse_csv(text, source=path)

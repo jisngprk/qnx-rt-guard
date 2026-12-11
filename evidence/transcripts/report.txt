@@ -1,0 +1,8 @@
+command: python3 -m qrtguard report --out /tmp/qnx_evidence_report.html
+captured: 2026-12-11 01:50 UTC
+base commit: 0e7a84f
+worktree: uncommitted changes included
+---
+Wrote /tmp/qnx_evidence_report.html — verdict: WARN — real-time budget at risk
+---
+exit: 0

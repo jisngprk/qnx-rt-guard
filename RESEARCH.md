@@ -70,6 +70,14 @@
 
 ## 4. QNX 8.0 무료·QEMU 가능 여부 — 검증됨
 
+여기서 “검증됨”은 대회에서 QEMU 사용이 허용된다는 조사 결과다.
+이 프로젝트의 qcc 빌드나 QEMU 실행을 검증했다는 뜻이 아니다.
+`target/rt_watchdog.c`에 MsgSend/MsgReceive/MsgReply 호출은 구현되어 있으나,
+현재 실행 증거는 `target/qnx_stubs.h`의 호스트 스텁으로 단일 슬롯
+랑데부 의미론을 재현한 Linux 스모크뿐이다. QNX 커널 메시지 패싱과
+QEMU 실행은 여전히 미검증이다.
+
+
 - **무료 (비상업용):** 공식 Devpost 메인 페이지 "QNX 8.0 is free for non-commercial use" + 규칙 §4 "Free access to QNX SDP 8.0 is available at qnx.software …/qnx-everywhere". QNX 공식 codelab(qnx.github.io)도 "free Non-Commercial QNX 8.0 License, myQNX account 필요, 라이선스 accept + deploy"로 확인. 상용 개발은 별도 라이선스 필요.
 - **QEMU 가능:** 규칙 §4 "on any target hardware QNX supports, **including QEMU**", 메인 페이지 "No target hardware required; QEMU works, and so does a Raspberry Pi 5" — **검증됨**. 하드웨어 구매 불필요.
 - **획득 절차 (2차 출처 다수 일치 — JetBrains CLion 블로그 2026-11-30, qnx-trace-lens codelab, dev.to WSL2 가이드):** ① qnx.com/getqnx에서 myQNX 계정 생성 → ② 무료 라이선스 요청 → ③ myQNX에서 accept **+ deploy** (accept만으로는 부족) → ④ QNX Software Center(Linux/Windows용, ~104 MB) 다운로드 → ⑤ SDP 8.0 설치(≈6.4 GB, `~/qnx800`) → ⑥ `mkqnximage --type=qemu --arch=x86_64 --build`로 이미지 생성 → ⑦ QEMU 부팅(SSH localhost:2222). Quick Start QEMU 이미지 패키지는 20 GB라 건너뛰고 로컬 빌드가 권장됨.
@@ -101,14 +109,14 @@ Park 강점(AI 에이전트·웹앱·자동화)에 맞춘 방향으로, 5일 마
 |---|---|---|
 | 공식 규칙·마감·상금·자격 검증 | ✅ 완료 | 위 §1–§4, 출처는 공식 Devpost 페이지 |
 | 호스트 도구 `qrtguard` (Python, 의존성 0개) | ✅ 완료 | 스케줄러 시뮬레이터, 트레이스 파서(CSV/JSONL), 분석·진단, buildfile 검증, HTML 리포트, CLI |
-| 테스트 | ✅ 9/9 통과 | `python3 -m unittest discover -s tests` (2026-12-11 확인) |
+| 테스트 | ✅ 41/41 통과 (Wave 2 Loop 1 재실행) | `python3 -m unittest discover -s tests` (2026-12-11 확인) |
 | 데모 시나리오 (인퓨전 펌프) | ✅ 수치 재현됨 | 상속 ON: WARN, 역전 4건 1050–1650us bounded / OFF: **FAIL, 역전 4건 1650us unbounded (critical)**. `python3 -m qrtguard demo [--no-inheritance]` |
-| 트레이스 분석 | ✅ 동작 | `examples/trace-demo.csv` (시뮬레이터 파생, 113 이벤트) → PASS |
+| 트레이스 분석 | ✅ 동작 | `examples/trace-demo.csv` (시뮬레이터 파생, 121 이벤트) → WARN, 역전 4건 |
 | buildfile 검증 | ✅ 동작 | `target/qnx-demo.build` → OK (QNX 8.0, QEMU x86_64 명시) |
-| 타깃 C 에이전트 `target/rt_watchdog.c` | ⚠️ 코드 완료, QNX 검증 미완 | SDP 8.0 헤더 기준으로 작성. Linux 스모크 빌드(gcc)는 동작: sensor 200샘플, control/logger 완료. **Linux 지터 수치(~72ms)는 Linux 수치이며 QNX 수치가 아님 — 인용 금지** |
+| 타깃 C 에이전트 `target/rt_watchdog.c` | ⚠️ 코드 완료, QNX 검증 미완 | SDP 8.0 헤더 기준으로 작성. Linux 스모크 빌드(gcc)는 호스트 스텁 랑데부로 200/200 왕복, late replies 0 (순서 불일치 카운터)을 확인. QNX 커널 메시지 패싱 검증은 아님. **Linux 지터 수치(~72ms)는 Linux 수치이며 QNX 수치가 아님 — 인용 금지** |
 | QNX 빌드파일 `target/qnx-demo.build` | ⚠️ 미검증 | `mkqnximage` 실행 전 (SDP 필요) |
 | Codelab (`docs/CODELAB.md`) | ✅ 초안 완료 | Steps 1–3, 6은 공식 가이드 인용이며 미재현이라 문서에 명시 |
-| 트레이스 형식 문서 | ✅ 완료 | `docs/TRACE_FORMAT.md` (실제 tracelogger 변환 스크립트는 미구현 — 미확인으로 명시) |
+| 트레이스 형식 문서 | ✅ 완료 | `docs/TRACE_FORMAT.md` (traceprinter 변환기는 fixture로 검증됨; 실제 QNX 출력은 미검증) |
 | **qcc 컴파일 + QEMU 부팅·실행** | ❌ **미검증 — 가장 큰 리스크** | Park의 myQNX 계정 + SDP 다운로드 필요 |
 | GitHub 공개 레포 | ❌ 아직 없음 | Park 계정으로 생성해야 함 (아래) |
 | 데모 영상 (<3분, YouTube 공개) | ❌ 아직 없음 | QEMU 화면 녹화가 필요 — Park 또는 QEMU 검증 후 제작 |

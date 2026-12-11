@@ -1,0 +1,43 @@
+command: python3 -m qrtguard loop
+captured: 2026-12-11 01:50 UTC
+base commit: 0e7a84f
+worktree: uncommitted changes included
+---
+
+== loop 1/2: as configured (inheritance OFF) ==
+Verdict: FAIL — critical real-time violation
+  [WARNING ] jitter: telemetry response-time jitter 650us exceeds budget 500us.
+             fix: Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.
+  [WARNING ] jitter: logger response-time jitter 700us exceeds budget 500us.
+             fix: Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+
+Fix prescribed: enable PTHREAD_PRIO_INHERIT on dose_mutex (4 unbounded inversion(s) — see findings above).
+
+== loop 2/2: after fix (inheritance ON) ==
+Verdict: WARN — real-time budget at risk
+  [WARNING ] jitter: telemetry response-time jitter 1950us exceeds budget 500us.
+             fix: Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.
+  [WARNING ] jitter: control response-time jitter 700us exceeds budget 500us.
+             fix: Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.
+  [WARNING ] jitter: logger response-time jitter 700us exceeds budget 500us.
+             fix: Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.
+  [WARNING ] priority_inversion: control waited 1650us for logger holding dose_mutex (bounded by priority inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [WARNING ] priority_inversion: control waited 1050us for logger holding dose_mutex (bounded by priority inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [WARNING ] priority_inversion: control waited 1050us for logger holding dose_mutex (bounded by priority inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [WARNING ] priority_inversion: control waited 1650us for logger holding dose_mutex (bounded by priority inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+
+Improvement: 4 unbounded inversion(s) -> 4 bounded; verdict FAIL — critical real-time violation -> WARN — real-time budget at risk
+---
+exit: 0

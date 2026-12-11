@@ -19,7 +19,7 @@ else
 fi
 
 # 2. demo ON must be WARN with 4 bounded inversions; OFF must be FAIL/4 unbounded.
-#    demo exits 1 on WARN/FAIL by design, so capture output, don't use set -e.
+#    demo exits 0 on WARN, 1 on FAIL by design, so capture output, don't use set -e.
 OUT_ON=$(python3 -m qrtguard demo 2>&1)
 if echo "$OUT_ON" | grep -q "Verdict: WARN" \
    && [ "$(echo "$OUT_ON" | grep -c 'bounded=True')" -eq 4 ]; then
@@ -61,11 +61,29 @@ python3 -m qrtguard check-trace /tmp/qnx_verify_tp.csv 2>&1 | grep -q "long_bloc
     && ok "converted fixture -> check-trace reports long_block (priority unknown)" \
     || bad "converted fixture analysis"
 
-# 6. HTML report
+# 6. HTML report (now with an embedded SVG timeline)
 python3 -m qrtguard report --out /tmp/qnx_verify_report.html >/dev/null 2>&1 \
     && ok "report --out writes HTML" || bad "report --out"
+grep -q "<svg" /tmp/qnx_verify_report.html \
+    && ok "report embeds SVG timeline" || bad "report SVG timeline"
+grep -q "What this report is" /tmp/qnx_verify_report.html \
+    && ok "report carries the honest-status box" \
+    || bad "report honest-status box"
 
-# 7. Linux smoke build of the target agent (logic + message passing only)
+# 7. Judge walkthrough: timeline, tour, status.
+TIMELINE_ON=$(python3 -m qrtguard timeline 2>&1)
+echo "$TIMELINE_ON" | grep -q "bounded by inheritance" \
+    && ok "timeline ON: inversion windows bounded" \
+    || bad "timeline ON (expected bounded inversions)"
+python3 -m qrtguard timeline --no-inheritance 2>&1 | grep -q "UNBOUNDED" \
+    && ok "timeline OFF: inversions UNBOUNDED" \
+    || bad "timeline OFF (expected UNBOUNDED)"
+python3 -m qrtguard tour >/dev/null 2>&1 \
+    && ok "tour runs (guided judge walkthrough)" || bad "tour"
+python3 -m qrtguard status 2>&1 | grep -q "NOT YET VERIFIED" \
+    && ok "status labels unverified items" || bad "status"
+
+# 8. Linux smoke build of the target agent (logic + message passing only)
 if sh scripts/build_linux.sh >/tmp/qnx_verify_linux.log 2>&1; then
     ok "Linux smoke build + run (200 MsgSend/MsgReceive, 0 late)"
 else

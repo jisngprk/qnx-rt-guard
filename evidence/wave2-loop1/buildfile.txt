@@ -1,0 +1,5 @@
+$ python3 -m qrtguard check-buildfile target/qnx-demo.build
+Buildfile target/qnx-demo.build: OK
+  info: {'qnx_version_mentioned': True, 'target_mentioned': 'QEMU'}
+
+exit: 0

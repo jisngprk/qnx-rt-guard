@@ -1,0 +1,6 @@
+command: sh -c exit 7
+captured: Fri Dec 11 01:46:08 UTC 2026
+commit: 0e7a84f
+---
+---
+exit: 7

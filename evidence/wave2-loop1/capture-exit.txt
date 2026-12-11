@@ -1,0 +1,7 @@
+$ python3 -m evidence.wave2-loop1.check_capture
+demo-on: exit: 0 (capture() extracted unchanged from scripts/capture_evidence.sh)
+demo-off: exit: 1 (capture() extracted unchanged from scripts/capture_evidence.sh)
+exit-seven: exit: 7 (capture() extracted unchanged from scripts/capture_evidence.sh)
+reproduction: no regression ($? saved immediately; arbitrary nonzero exit preserved)
+
+exit: 0

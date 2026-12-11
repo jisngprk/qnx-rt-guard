@@ -15,6 +15,7 @@ from qrtguard.demo import demo_scenario, render_trace_csv, write_demo_trace
 from qrtguard.model import Job, Task
 from qrtguard.report_html import write_html_report
 from qrtguard.simulator import MutexUse, simulate
+from qrtguard.timeline import render_ascii, render_svg
 from qrtguard.trace import parse_csv, parse_jsonl, parse_traceprinter
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -245,6 +246,133 @@ class TestReportHtml(unittest.TestCase):
         self.assertIn("WARN", html)
         self.assertIn("control", html)
         self.assertIn("1650us", html)
+
+
+class TestTimeline(unittest.TestCase):
+    def _result(self, inheritance=True):
+        tasks, uses = demo_scenario()
+        return tasks, simulate(tasks, 20_000, mutex_uses=uses,
+                               inheritance=inheritance)
+
+    def test_ascii_marks_inversion_windows(self):
+        tasks, result = self._result()
+        text = render_ascii(result, tasks, width=100)
+        # all four lanes present, highest priority first
+        self.assertLess(text.index("sensor"), text.index("control"))
+        self.assertIn("x", text)  # blocked high-priority waiter
+        self.assertIn("m", text)  # mutex holder inside the window
+        self.assertIn("Inversion: control waited 1650us (1200–2850us)",
+                      text)
+        self.assertIn("Inversion: control waited 1050us (6200–7250us)",
+                      text)
+        self.assertIn("bounded by inheritance", text)
+
+    def test_ascii_legend_explains_cpu_row_letters(self):
+        tasks, result = self._result()
+        text = render_ascii(result, tasks, width=100)
+        self.assertIn("CPU row:", text)
+        self.assertIn("s sensor", text)
+
+    def test_ascii_no_inheritance_is_unbounded(self):
+        tasks, result = self._result(inheritance=False)
+        text = render_ascii(result, tasks, width=60)
+        self.assertIn("UNBOUNDED", text)
+        self.assertNotIn("bounded by inheritance", text)
+
+    def test_svg_has_lanes_and_inversion_spans(self):
+        tasks, result = self._result()
+        svg = render_svg(result, tasks)
+        self.assertIn("<svg", svg)
+        for name in ("sensor", "control", "telemetry", "logger"):
+            self.assertIn(name, svg)
+        self.assertIn("inversion 1650us bounded", svg)
+        # no JavaScript, no external references
+        self.assertNotIn("<script", svg)
+        self.assertNotIn("http://", svg.replace("http://www.w3.org", ""))
+
+    def test_timeline_cli_and_svg_out(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "tl.svg")
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = cli_main(["timeline", "--out", out])
+            self.assertEqual(rc, 0)
+            self.assertIn("bounded by inheritance", buf.getvalue())
+            self.assertTrue(os.path.exists(out))
+            buf2 = io.StringIO()
+            with redirect_stdout(buf2):
+                rc2 = cli_main(["timeline", "--no-inheritance"])
+            self.assertEqual(rc2, 0)
+            self.assertIn("UNBOUNDED", buf2.getvalue())
+
+
+class TestTourAndStatus(unittest.TestCase):
+    def test_tour_exits_0_and_covers_all_steps(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli_main(["tour"])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue()
+        for step in ("Step 1", "Step 2", "Step 3", "Step 4",
+                     "Step 5", "Step 6", "Step 7"):
+            self.assertIn(step, out)
+        self.assertIn("FAIL — critical real-time violation", out)
+        self.assertIn("NOT verified yet", out)
+
+    def test_tour_report_path_is_deterministic(self):
+        # Loop 3: tour used to print a random /tmp/tmpXXXX path, so the
+        # transcript differed on every run. Same path twice, no tmpXXXX.
+        outs = []
+        for _ in range(2):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                self.assertEqual(cli_main(["tour"]), 0)
+            outs.append(buf.getvalue())
+        self.assertIn("qrtguard-tour-report.html", outs[0])
+        self.assertEqual(outs[0], outs[1])
+        self.assertNotIn("/tmp/tmp", outs[0])
+
+    def test_tour_timeline_matches_standalone_timeline_width(self):
+        # Loop 3: tour rendered width=80 while `timeline` defaults to
+        # 100, so the two pictures disagreed. Compare the CPU row.
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cli_main(["tour"])
+        tour_cpu = [l for l in buf.getvalue().splitlines()
+                    if l.startswith("CPU")][0]
+        buf2 = io.StringIO()
+        with redirect_stdout(buf2):
+            cli_main(["timeline"])
+        tl_cpu = [l for l in buf2.getvalue().splitlines()
+                  if l.startswith("CPU")][0]
+        self.assertEqual(tour_cpu, tl_cpu)
+
+    def test_status_exits_0_and_labels_unverified(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli_main(["status"])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue()
+        self.assertIn("NOT YET VERIFIED", out)
+        self.assertIn("QEMU", out)
+        self.assertIn("VERIFIED", out)
+        self.assertIn("Linux timing is never QNX timing", out)
+        # Loop 3: status said "31+ unit tests" after the suite grew to 41.
+        self.assertIn("41 unit tests", out)
+        self.assertNotIn("31", out)
+
+    def test_report_html_embeds_svg_timeline_and_honesty_box(self):
+        tasks, uses = demo_scenario()
+        result = simulate(tasks, 20_000, mutex_uses=uses, inheritance=True)
+        report = analyze_sim(result)
+        with tempfile.TemporaryDirectory() as td:
+            out = os.path.join(td, "r.html")
+            write_html_report(report, result, out)
+            with open(out) as fh:
+                html = fh.read()
+        self.assertIn("<svg", html)
+        self.assertIn("What this report is", html)
+        self.assertIn("inversion 1650us bounded", html)
 
 
 class TestCli(unittest.TestCase):

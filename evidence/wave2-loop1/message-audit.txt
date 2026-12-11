@@ -1,0 +1,23 @@
+$ grep -nE MsgSend|MsgReceive|MsgReply target/rt_watchdog.c target/qnx_stubs.h
+target/rt_watchdog.c:9: *     ChannelCreate + name_attach("rt_watchdog"), then MsgReceive /
+target/rt_watchdog.c:10: *     MsgReply for every sample — the QNX-specific technology this
+target/rt_watchdog.c:13: *     MsgSend per sample, and it counts late/out-of-order replies;
+target/rt_watchdog.c:24: * MsgSend/MsgReceive/MsgReply actually exchange messages; timing
+target/rt_watchdog.c:87:/* --- sensor thread: highest priority, 1 ms periodic, MsgSend client - */
+target/rt_watchdog.c:120:        if (MsgSend(coid, &msg, sizeof msg, &reply, sizeof reply) == -1) {
+target/rt_watchdog.c:121:            perror("MsgSend");
+target/rt_watchdog.c:130:    printf("sensor: %d samples sent via MsgSend, max period jitter %llu ns, "
+target/rt_watchdog.c:148:        int rcvid = MsgReceive(chid, &msg, sizeof msg, NULL);
+target/rt_watchdog.c:149:        if (rcvid == -1) { perror("MsgReceive"); break; }
+target/rt_watchdog.c:160:        if (MsgReply(rcvid, 0, &reply, sizeof reply) == -1) {
+target/rt_watchdog.c:161:            perror("MsgReply");
+target/rt_watchdog.c:165:    printf("control: received %d samples via MsgReceive, replied %d verdicts\n",
+target/qnx_stubs.h:10: * rendezvous (mutex + two condition variables) so that a MsgSend in
+target/qnx_stubs.h:11: * the sensor thread is actually received by MsgReceive in the control
+target/qnx_stubs.h:12: * thread and answered by MsgReply. That exercises the send/receive/
+target/qnx_stubs.h:33:/* Single-slot rendezvous for MsgSend / MsgReceive / MsgReply. */
+target/qnx_stubs.h:44:static inline int MsgSend(int coid, const void *smsg, int sbytes,
+target/qnx_stubs.h:62:static inline int MsgReceive(int chid, void *msg, int bytes, void *info) {
+target/qnx_stubs.h:75:static inline int MsgReply(int rcvid, int status, const void *msg, int nbytes) {
+
+exit: 0

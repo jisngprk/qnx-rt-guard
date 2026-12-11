@@ -25,17 +25,20 @@ send back): **`docs/QEMU.md`**. Short version:
 
 ```sh
 sh scripts/build_qnx.sh   # qcc compile + mkqnximage; exit 2 with steps if SDP is missing
+# First build ~/qnxvm using docs/QEMU.md §2 (the script builds in target/).
 cd ~/qnxvm && mkqnximage --run   # wait for "Startup complete"
 ssh -p 2222 root@localhost
 # on target: scp the qcc-built rt_watchdog over, run it, capture the 4 output lines
 ```
-Capture a real trace for the report:
+Optionally capture a real trace for the analyser (the HTML report remains
+a simulator example):
 
 ```sh
 # on target:
 tracelogger -f /tmp/trace.kev -s 5
 traceprinter -f /tmp/trace.kev > /tmp/trace.txt
 # on host:
+scp -P 2222 root@localhost:/tmp/trace.txt /tmp/trace.txt
 python3 -m qrtguard traceprinter-to-csv /tmp/trace.txt --out examples/trace-real.csv
 python3 -m qrtguard check-trace examples/trace-real.csv
 ```
@@ -63,59 +66,95 @@ python3 -m qrtguard check-trace examples/trace-real.csv
 
 | Devpost field | Value |
 |---|---|
-| Project title | **QNX RT-Guard — a real-time watchdog for QNX 8.0** |
-| Tagline (short) | Will your threads meet their deadlines? Simulate it, trace it, fix it — before it fails in the field. |
+| Project title | **QNX RT-Guard — a scheduling watchdog for QNX 8.0** |
+| Tagline (short) | See which thread delays control: compare mutex waits with priority inheritance on and off. |
 | Category | Developer Tooling & Host Tools |
 | Public code repo URL | the GitHub URL from step 2 |
 | Demo video URL | the YouTube URL from step 3 |
-| Built with / QNX version | QNX SDP 8.0, target QEMU x86_64 (or Raspberry Pi 5), toolchain `qcc -Vgcc_ntox86_64`; host tool Python 3.10+, zero dependencies |
+| Built with / QNX version | Python host tool + Linux host stub verified; planned QNX SDP 8.0 / QEMU x86_64 target, unverified toolchain `qcc -Vgcc_ntox86_64`; host tool Python 3.10+, zero dependencies |
 | Codelab / tutorial URL (bonus field) | `https://github.com/jisngprk/qnx-rt-guard/blob/main/docs/CODELAB.md` |
-| Description (long text) | Paste the text below, then replace the `[QEMU: …]` line with the real numbers from step 1 |
+| Description (long text) | Paste the Version B text below. Only use the separate Version A insert after validating logs against PHASE2.md §7.8. |
 
-### Description text (paste into Devpost, English)
+### Description text — Version B (paste into Devpost, English)
 
-> **QNX RT-Guard** answers one question for QNX developers: will this
-> thread set meet its deadlines on QNX 8.0 — and if not, why?
+QEMU 실증 미완 — host stub + Linux smoke로 의미론 검증, QNX 실증은 myQNX 계정 대기 중.
+
+> **QNX RT-Guard** shows which thread delays control in a scheduling
+> model. In this demo, priority inheritance bounds four mutex waits;
+> it does not eliminate them or establish timing on a QNX target.
 >
-> **What it does.** The host tool `qrtguard` (Python, zero dependencies)
-> simulates QNX fixed-priority preemptive scheduling with priority
-> inheritance, analyses `tracelogger` trace exports (CSV/JSONL, plus a
-> `traceprinter` converter), validates QNX `.build` files, and writes a
-> self-contained HTML report. Every finding names the thread, the time
-> window, the measured number, and a concrete fix. The companion target
-> agent (`target/rt_watchdog.c`) runs on QNX 8.0 and is the workload the
-> tool reasons about: sensor (prio 30, 1 ms), control (prio 20) and
+> **What judges can verify in 5 minutes (no QNX install needed).**
+> `python3 -m qrtguard tour` walks through the whole story — the
+> failure, the fix, the timeline, the trace, the report — in 7 steps.
+> `python3 -m qrtguard timeline` shows the inversion on an ASCII
+> schedule. `sh scripts/verify.sh` runs 18 host-side checks, and
+> `python3 -m unittest discover -s tests` runs 41 tests. Every number
+> below reproduces from those commands.
+>
+> **Technological Implementation.** The host tool `qrtguard` (Python,
+> zero dependencies) simulates QNX fixed-priority preemptive
+> scheduling with priority inheritance, analyses `tracelogger` trace
+> exports (CSV/JSONL, plus a `traceprinter` converter), validates QNX
+> `.build` files, and writes a self-contained HTML report with an SVG
+> schedule timeline. Every finding names the thread, the time window,
+> the measured number, and a concrete fix. The companion target agent
+> (`target/rt_watchdog.c`) is intended for QNX 8.0 and is a separate message-passing workload: sensor (prio 30, 1 ms), control (prio 20) and
 > logger (prio 10) communicating over QNX native message passing
 > (`name_attach`/`name_open`, `ChannelCreate`, `MsgSend`/`MsgReceive`/
 > `MsgReply`), sharing a mutex with `PTHREAD_PRIO_INHERIT`, timestamped
-> with `ClockCycles()`.
+> with `ClockCycles()`. The Linux smoke build uses a host stub
+> reproducing single-slot rendezvous semantics (200/200 round-trips,
+> 0 reported late replies; that counter detects sequence mismatches).
+> This verifies the stub send/receive/reply sequence. The qcc build and
+> QNX kernel message passing on QEMU remain unverified.
 >
-> **Measured result (infusion-pump demo).** Without priority
-> inheritance the dose-control thread waits 1650 us, unbounded —
-> verdict FAIL, critical real-time violation. With inheritance the
-> same 4 waits are bounded to 1050–1650 us — verdict WARN. The fix is
-> one mutex attribute, and the tool proves it by re-running.
-> Reproduce: `python3 -m qrtguard demo` vs `python3 -m qrtguard demo
-> --no-inheritance`; `python3 -m qrtguard check-trace
+> **Design.** The tour, ASCII timeline and HTML report use the same
+> simulation result. The report names the waiting thread and mutex
+> for each inversion. For traces without priorities, the analyser
+> reports long waits without calling them priority inversions.
+>
+> **Potential Impact.** A developer can compare mutex protocols before
+> building the target. The infusion-pump scenario is an illustrative
+> workload, not a medical-device validation: both runs have zero
+> deadline misses, but inheritance OFF permits interference from
+> telemetry while control waits for the logger.
+>
+> **Innovation & AI Creativity.** `python3 -m qrtguard loop` applies
+> one rule: enable inheritance, then rerun the simulation. It reports
+> 4 unbounded waits becoming 4 bounded waits, FAIL becoming WARN.
+> This is a deterministic rule, with no AI model in the runtime loop.
+>
+> **Measured result (infusion-pump demo, simulator numbers).**
+> Without priority inheritance the dose-control thread waits 1650 us,
+> unbounded — verdict FAIL, critical real-time violation. With
+> inheritance the same 4 waits are bounded to 1050–1650 us — verdict
+> WARN. The fix is one mutex attribute, and the tool proves it by
+> re-running. Reproduce: `python3 -m qrtguard demo` vs
+> `python3 -m qrtguard demo --no-inheritance`;
+> `python3 -m qrtguard timeline` shows the same windows on a
+> schedule; `python3 -m qrtguard check-trace
 > examples/trace-demo.csv` flags the same 4 inversions from the trace.
 >
-> **[QEMU: FILL IN from docs/QEMU.md §6 — do not invent numbers]**
-> On QNX 8.0 in QEMU (x86_64, SDP Build ____, built with
-> `qcc -Vgcc_ntox86_64` and `mkqnximage --type=qemu`), `./rt_watchdog`
-> runs 200 sensor samples over native message passing: max sensor
-> period jitter ____ ns, ____ late replies, control received/replied
-> ____/____ verdicts.
->
-> [If QEMU is not verified by submission time, delete the paragraph
-> above and use this instead: "QEMU verification is in progress; the
-> Linux smoke build exercises the full MsgSend/MsgReceive/MsgReply
-> sequence (200/200, 0 late). Simulator numbers are labelled as
-> simulator numbers throughout."]
+> **Honest status.** All timing numbers above are simulator numbers,
+> labelled as such. QEMU execution remains unverified. The host stub and Linux smoke test exercise send/receive/reply rendezvous semantics; QNX verification is waiting for the myQNX account and SDP 8.0.
+> Run `python3 -m qrtguard status` for the per-check evidence list.
 >
 > **Try it (no QNX install needed).** `python3 -m unittest discover
-> -s tests` (31 tests), `make verify` (12 host-side checks), or follow
-> the 90-minute codelab in `docs/CODELAB.md` — reproduce the inversion
-> in QEMU, fix it with inheritance, and measure the improvement.
+> -s tests` (41 tests), `make verify` (18 host-side checks), or follow
+> codelab in `docs/CODELAB.md`: reproduce the inversion in the host
+> simulator. Its QNX build/run steps remain unverified.
+
+### Version A insert — use only after QEMU logs arrive
+
+Replace the Version B QEMU status sentences in the description, README,
+and video with the verified scope below. Keep simulator results separate.
+
+[QEMU: RUN — fill from PHASE2.md §7.8; never paste this template as evidence]
+On QNX ____, SDP build ____, QEMU x86_64, the qcc-built target completed
+____ received samples and ____ replies; the reported sequence-mismatch
+counter was ____. Build/boot/run logs: ____. Sensor jitter: not validated
+(the current target mixes ClockCycles ticks with nanoseconds; do not copy
+its printed ns value). This run does not validate the four-thread simulator.
 
 ## Step 5 — final submit (Park, before 2026-12-16 04:00 KST)
 

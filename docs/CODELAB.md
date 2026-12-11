@@ -1,4 +1,4 @@
-# Codelab: Find a priority inversion on QNX 8.0 before it finds your patient
+# Codelab: Compare priority inheritance in the RT-Guard simulator
 
 *For the QNX Global Hackathon — Best Codelab / Tutorial bonus. Time:
 ~90 minutes, most of it downloading QNX SDP 8.0. Cost: free (QNX
@@ -7,11 +7,12 @@ Everywhere non-commercial licence). You need: a Linux machine
 
 ## What you will do
 
-Boot QNX 8.0 in QEMU, run a small infusion-pump workload that
-deliberately causes a priority inversion, measure exactly how late the
-urgent thread was — then fix the inversion with priority inheritance
-and measure the improvement. You will use **QNX RT-Guard**
-(`qrtguard`), the host tool in this repo.
+Reproduce four mutex waits in the host simulator and compare inheritance
+ON/OFF (Step 5, no QNX install needed). Both runs have zero deadline
+misses; OFF allows telemetry to delay the mutex holder. Steps 1–4 describe
+the separate three-thread C target's QNX build/run path, which remains
+unverified pending myQNX access. It does not reproduce the four-thread
+simulator's inversion. This is an illustrative workload, not device validation.
 
 ## Step 1 — Get a free QNX licence (~10 min)
 
@@ -55,14 +56,18 @@ the **stock** image first; the custom buildfile
 
 ## Step 4 — Run the watchdog agent on target
 
+From the repository root on the host, build and copy to the running stock
+image (the custom buildfile's autostart is a separate, unverified path):
+
 ```sh
-qcc -Vgcc_ntox86_64 -o rt_watchdog rt_watchdog.c -lsocket
-# the buildfile already copies rt_watchdog into the image and starts
-# it at boot (see the .script section of qnx-demo.build); the shell
-# stays open for inspection. To run it again by hand: ./rt_watchdog
+sh scripts/build_qnx.sh
+scp -P 2222 /tmp/rt_watchdog root@localhost:/tmp/rt_watchdog
+ssh -p 2222 root@localhost 'chmod +x /tmp/rt_watchdog; /tmp/rt_watchdog'
 ```
 
-Watch the sensor thread's max jitter. That number is your baseline.
+Keep the full output and exit status. The printed jitter is not a usable
+QNX baseline yet: the current code mixes ClockCycles ticks and ns.
+PHASE2.md §7.8 explains which fields can enter the submission.
 
 ## Step 5 — Predict the inversion on the host, before you fix it
 
@@ -72,8 +77,8 @@ python3 -m qrtguard demo                     # WARN — bounded by inheritance
 ```
 
 Compare the two verdicts and the inversion durations. The difference
-is exactly one mutex attribute: `PTHREAD_PRIO_INHERIT` in
-`rt_watchdog.c` (`pthread_mutexattr_setprotocol`).
+is the simulator inheritance setting. The corresponding C mutex
+attribute is `PTHREAD_PRIO_INHERIT`; the C target is a different workload.
 
 ## Step 6 — Analyse a real trace
 
@@ -81,9 +86,11 @@ is exactly one mutex attribute: `PTHREAD_PRIO_INHERIT` in
 # on target:
 tracelogger -f /tmp/trace.kev -s 5
 traceprinter -f /tmp/trace.kev > /tmp/trace.txt
-# convert + analyse on the host (see docs/TRACE_FORMAT.md for the mapping):
+# copy from the target, then convert + analyse on the host:
+scp -P 2222 root@localhost:/tmp/trace.txt trace.txt
 python3 -m qrtguard traceprinter-to-csv trace.txt --out trace.csv
 python3 -m qrtguard check-trace trace.csv
+# This report uses the simulator demo, not trace.csv:
 python3 -m qrtguard report --out report.html
 ```
 
@@ -103,13 +110,13 @@ which the simulator trace (`demo --trace-out`) provides.
 
 ## Status note
 
-Steps 1–3 and 6 (real-trace conversion) are documented from the
+Steps 1–4 and 6 (real-trace conversion) are documented from the
 official QNX guides and community codelabs, but have **not yet been
 replayed end-to-end in this workspace** — they need the myQNX account
 and SDP download. The converter itself (`traceprinter-to-csv`) is
 implemented and tested against a fixture grounded in the official
 `traceprinter` docs (`examples/traceprinter-sample.txt`); it still
 needs a real QEMU trace to confirm the SDP build's exact output.
-Steps 5 (host tool) is verified: 31/31 tests pass,
+Steps 5 (host tool) is verified: 41/41 tests pass,
 demo numbers reproduced 2026-12-11. If a step fails for you, the host
 tool still runs without any QNX install (`python3 -m qrtguard demo`).

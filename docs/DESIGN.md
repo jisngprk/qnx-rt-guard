@@ -2,10 +2,8 @@
 
 ## Problem
 
-QNX Neutrino is a hard real-time OS, but developers cannot *see*
-whether their thread set will meet its deadlines until it fails in
-the field. The kernel's own tools (`tracelogger` / `traceprinter`)
-emit raw event streams a human has to eyeball. RT-Guard is a
+A control thread can wait for a logger even when its own priority is
+higher. RT-Guard makes those mutex waits visible in a scheduling model. RT-Guard is a
 watchdog that turns those streams — or a design-time model of the
 same thread set — into a verdict (PASS / WARN / FAIL) with a number,
 a time window, and a concrete fix for every finding.
@@ -39,14 +37,13 @@ a time window, and a concrete fix for every finding.
                                                 +------------------+
 ```
 
-Two halves, one story. The **host tool** (`qrtguard`, Python 3.10+,
+The **host tool** (`qrtguard`, Python 3.10+,
 zero dependencies) is the submission's core: it simulates QNX
 fixed-priority preemptive scheduling with priority inheritance,
 analyses trace exports, validates `.build` files, and writes an HTML
-report. The **target agent** (`target/rt_watchdog.c`) is the workload
-the host tool reasons about — the same thread set, the same mutex,
-the same priorities — running on real QNX 8.0 so the prediction can
-be checked against measurement.
+report. The **target agent** (`target/rt_watchdog.c`) is a separate three-thread
+message-passing workload. Its work durations differ from the four-thread
+simulator; QNX execution remains unverified.
 
 ## Why a simulator, not just a trace reader
 
@@ -94,7 +91,7 @@ works by re-running with it on.
   detection on replies). Linux smoke-test stubs implement a real
   rendezvous so the sequence is exercised on the host
   (200/200 round-trips, 0 late).
-- **`ClockCycles()`** nanosecond timestamps on target; `CLOCK_MONOTONIC`
+- **`ClockCycles()`** cycle-counter timestamps on target (not nanoseconds); `CLOCK_MONOTONIC`
   only in the Linux stubs.
 - **Priority inheritance mutex** (`PTHREAD_PRIO_INHERIT`) — the
   mechanism the whole demo turns on.
@@ -108,10 +105,10 @@ works by re-running with it on.
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | Host tool + target agent both run; 31 tests; `make verify` (12 checks); deterministic simulator; real message passing on target |
-| Design | One question, one verdict, one fix per finding; HTML report a non-expert can read; codelab teaches the concept in 90 min |
-| Potential Impact | Infusion-pump (medical) scenario: a missed dose deadline is a patient-safety failure; the tool catches it at design time |
-| Innovation & AI Creativity | Watchdog as an autonomous loop (monitor → detect → diagnose → prescribe → re-verify by simulation); trace analysis that refuses to over-claim (see below) |
+| Technological Implementation | Host tool + Linux host-stub target build run (QNX execution unverified); 41 tests; `make verify` (18 checks); deterministic simulator; host-stub send/receive/reply rendezvous; `qrtguard status` names the evidence for every claim |
+| Design | One question, one verdict, one fix per finding; HTML report a non-expert can read; `qrtguard tour` walks a judge through the whole story in 5 minutes; `timeline` shows the inversion on a schedule; codelab teaches the concept in 90 min |
+| Potential Impact | Illustrative infusion-pump scenario: both simulator runs have zero deadline misses; the tool identifies four mutex waits; video evidence pack (`docs/VIDEO_EVIDENCE.md`) shows the failure and the fix without faking a QEMU run |
+| Innovation & AI Creativity | Watchdog as an autonomous loop (monitor → detect → diagnose → prescribe → re-verify by simulation) — `qrtguard loop` runs it in code; trace analysis that refuses to over-claim (see below); timeline visualisation makes an invisible scheduling failure visible |
 
 ## Honesty rules built into the tool
 
@@ -134,15 +131,19 @@ works by re-running with it on.
 
 | Check | Result | How |
 |---|---|---|
-| Unit tests | ✅ 31/31 | `python3 -m unittest discover -s tests` |
+| Unit tests | ✅ 41/41 | `python3 -m unittest discover -s tests` |
 | Demo ON / OFF | ✅ WARN / FAIL, numbers as §demo | `python3 -m qrtguard demo [--no-inheritance]` |
 | Demo → trace → check-trace | ✅ 4 inversions flagged | `demo --trace-out` + `check-trace` |
 | Trace example | ✅ WARN, 4 inversions | `check-trace examples/trace-demo.csv` |
 | traceprinter converter | ✅ fixture converts, `long_block` | `traceprinter-to-csv examples/traceprinter-sample.txt` |
 | Buildfile validation | ✅ OK | `check-buildfile target/qnx-demo.build` |
-| HTML report | ✅ generated | `report --out report.html` |
+| HTML report | ✅ generated, SVG timeline embedded | `report --out report.html` |
+| Timeline (ASCII + SVG) | ✅ inversion windows visible, same data as verdict | `timeline [--no-inheritance] [--out timeline.svg]` |
+| Guided tour | ✅ 7 steps, exit 0 | `qrtguard tour` |
+| Honest status | ✅ verified vs not-yet-verified, evidence per row | `qrtguard status` |
+| Video evidence pack | ✅ 13 verbatim transcripts | `sh scripts/capture_evidence.sh` |
 | Linux smoke build | ✅ 200/200 msgs, 0 late, `-Wall -Wextra` clean | `sh scripts/build_linux.sh` |
-| Full host verification | ✅ 12/12 | `sh scripts/verify.sh` |
+| Full host verification | ✅ 18/18 | `sh scripts/verify.sh` |
 | qcc compile | ❌ needs Park (myQNX + SDP) | `sh scripts/build_qnx.sh` → exit 2 |
 | QEMU boot + run | ❌ needs Park (SDP + QEMU) | after qcc passes |
 | Real tracelogger trace | ❌ needs QEMU run first | `tracelogger` on target, then converter |
@@ -162,7 +163,7 @@ works by re-running with it on.
 | `target/rt_watchdog.c` | QNX target agent (message passing, inheritance) |
 | `target/qnx_stubs.h` | Linux stubs incl. MsgSend/Receive/Reply rendezvous |
 | `target/qnx-demo.build` | QEMU x86_64 boot image description |
-| `scripts/verify.sh` | 12 host-side checks, one command |
+| `scripts/verify.sh` | 18 host-side checks, one command |
 | `scripts/build_linux.sh` | Linux smoke build + run |
 | `scripts/build_qnx.sh` | qcc + mkqnximage, fails closed without SDP |
 | `docs/CODELAB.md` | 90-min codelab (Best Codelab bonus) |

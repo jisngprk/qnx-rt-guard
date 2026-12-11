@@ -164,7 +164,8 @@ and the QEMU row in `README.md` from exactly these values, nothing else.
 - [ ] SDP build number (QNX Software Center): ____________________
 - [ ] `mkqnximage --build` result: OK / FAILED (paste error if failed)
 - [ ] Boot method that worked: `mkqnximage --run` / user-mode networking
-- [ ] `rt_watchdog` output lines (all four, verbatim):
+- [ ] Target `uname -a`, `./rt_watchdog`, then `echo $?` (full stdout/stderr).
+- [ ] `rt_watchdog` output lines (all four, verbatim; jitter is NOT validated):
       `sensor: … max period jitter ______ ns, late replies ______`
       `control: received ______ samples via MsgReceive, replied ______ verdicts`
 - [ ] `tracelogger`/`traceprinter` output file attached? yes / no
@@ -172,3 +173,10 @@ and the QEMU row in `README.md` from exactly these values, nothing else.
 
 **Do not quote the Linux smoke-test jitter** (~57–76 ms, varies per run,
 non-real-time shared VM) as a QNX number anywhere — it is not one.
+
+Wave 2 audit: use PHASE2.md §7.8 for the exact field mapping. The current
+QNX code subtracts a nanosecond period from raw ClockCycles ticks, so its
+printed jitter must not enter the submission as ns. Record it verbatim in
+the raw log only. The late-replies counter detects sequence mismatches,
+not missed deadlines. Version A can report a completed message exchange
+without claiming timing validation.

@@ -1,0 +1,21 @@
+command: python3 -m qrtguard timeline
+captured: 2026-12-11 01:50 UTC
+base commit: 0e7a84f
+worktree: uncommitted changes included
+---
+== timeline (inheritance=on) — verdict: WARN — real-time budget at risk ==
+CPU     |stttlsllllsllllsccctttl...lllllcllllsccccsttt.sttt..lllllclllllccccsttl.s....stttlscllllllllcccctttt|
+   sensor |#    #    #    #                    #    #    #                    #    #    #    #                 | prio 30
+  control |      xxxxxxxxx ###            #xxxxx####                #xxxxx####                #xxxxxxxx####    | prio 20
+telemetry | ###               ###                    ###  ###                  ##        ###               ####| prio 15
+   logger |    # ####m####       #   ##### ####m               ##### #####       #          #  ########        | prio 10
+           0                                                                                        19400 us
+Legend: # running   x blocked in inversion   m holding mutex in inversion   . CPU idle
+CPU row: first letter of the running thread (s sensor, t telemetry, l logger, c control; . idle)
+Inversion: control waited 1650us (1200–2850us) for logger on dose_mutex — bounded by inheritance
+Inversion: control waited 1050us (6200–7250us) for logger on dose_mutex — bounded by inheritance
+Inversion: control waited 1050us (11200–12250us) for logger on dose_mutex — bounded by inheritance
+Inversion: control waited 1650us (16200–17850us) for logger on dose_mutex — bounded by inheritance
+
+---
+exit: 0

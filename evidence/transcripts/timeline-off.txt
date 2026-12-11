@@ -1,0 +1,21 @@
+command: python3 -m qrtguard timeline --no-inheritance
+captured: 2026-12-11 01:50 UTC
+base commit: 0e7a84f
+worktree: uncommitted changes included
+---
+== timeline (inheritance=off) — verdict: FAIL — critical real-time violation ==
+CPU     |stttlsllllsllllsccctttl...lllllctttlslllcsccc.sttt..lllllclllltttlcsccl.s....stttlscllllllllcccctttt|
+   sensor |#    #    #    #                    #    #    #                    #    #    #    #                 | prio 30
+  control |      xxxxxxxxx ###            #xxxxxxxx# ###            #xxxxxxxx# ##             #xxxxxxxx####    | prio 20
+telemetry | ###               ###          ###            ###            ###             ###               ####| prio 15
+   logger |    # ####m####       #   ##### mmm#m###            ##### ####mmm#    #          #  ########        | prio 10
+           0                                                                                        19400 us
+Legend: # running   x blocked in inversion   m holding mutex in inversion   . CPU idle
+CPU row: first letter of the running thread (s sensor, t telemetry, l logger, c control; . idle)
+Inversion: control waited 1650us (1200–2850us) for logger on dose_mutex — UNBOUNDED
+Inversion: control waited 1650us (6200–7850us) for logger on dose_mutex — UNBOUNDED
+Inversion: control waited 1650us (11200–12850us) for logger on dose_mutex — UNBOUNDED
+Inversion: control waited 1650us (16200–17850us) for logger on dose_mutex — UNBOUNDED
+
+---
+exit: 0

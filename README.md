@@ -1,4 +1,4 @@
-# QNX RT-Guard — a real-time watchdog for QNX 8.0
+# QNX RT-Guard — a scheduling watchdog for QNX 8.0
 
 **Hackathon:** QNX Global Hackathon (BlackBerry / Devpost) — category:
 **Developer Tooling & Host Tools**. Also entered for the bonus prizes
@@ -6,20 +6,27 @@
 priority inheritance, `ClockCycles()`) and **Best Codelab / Tutorial**
 (see `docs/CODELAB.md`).
 
-**What it is.** A watchdog that answers one question for QNX developers:
-*will this thread set meet its deadlines on QNX 8.0 — and if not, why?*
+**What it is.** A host tool that identifies which thread delays control
+in a fixed-priority scheduling model. It reports waits and deadline misses;
+it does not predict measured QNX timing.
+
+QEMU 실증 미완 — host stub + Linux smoke로 의미론 검증, QNX 실증은 myQNX 계정 대기 중.
+
+QEMU execution remains unverified. The host stub and Linux smoke test exercise send/receive/reply rendezvous semantics; QNX verification is waiting for the myQNX account and SDP 8.0.
 - **Host tool `qrtguard`** (Python 3.10+, zero dependencies, Linux/macOS/Windows):
   simulates QNX fixed-priority preemptive scheduling with priority
   inheritance, detects deadline misses / jitter / priority inversion,
   analyses `tracelogger` trace exports (CSV/JSONL, plus a `traceprinter`
   converter), validates QNX `.build` files, and writes a self-contained HTML report.
-- **Target agent `target/rt_watchdog.c`**: runs on QNX 8.0 (QEMU x86_64
-  or Raspberry Pi 5) — a 1 ms sensor thread, a control thread and a
+- **Target agent `target/rt_watchdog.c`**: intended for QNX 8.0 (QEMU x86_64
+  or Raspberry Pi 5; qcc build and target execution remain unverified) — a 1 ms sensor thread, a control thread and a
   logger thread communicating via QNX native message passing
   (`name_attach` / `name_open`, `ChannelCreate`, `MsgSend` / `MsgReceive` /
-  `MsgReply`), sharing a mutex with `PTHREAD_PRIO_INHERIT`.
+  `MsgReply`), sharing a mutex with `PTHREAD_PRIO_INHERIT`. The Linux
+  build uses `target/qnx_stubs.h`, a host stub reproducing single-slot
+  rendezvous semantics; it does not verify QNX kernel message passing.
 
-## The demo that proves it (numbers, not adjectives)
+## Simulator example (예시): priority inheritance ON / OFF
 
 Infusion-pump scenario — sensor prio 30 / 1 ms, control prio 20,
 telemetry prio 15, logger prio 10 sharing `dose_mutex`:
@@ -31,13 +38,35 @@ telemetry prio 15, logger prio 10 sharing `dose_mutex`:
 | Deadline misses | 0 | 0 |
 | Max response, control | 2650 us | 2650 us |
 
+The verdict wording is a simulator classification. Both runs have zero
+deadline misses; response-time jitter still exceeds the 500 us budget
+(ON: control/logger 700 us, telemetry 1950 us).
+
 Reproduce it: `python3 -m qrtguard demo` vs `python3 -m qrtguard demo --no-inheritance`
+
+## Judge walkthrough (5 minutes, no QNX install needed)
+
+```bash
+python3 -m qrtguard tour      # guided tour: the question, the failure, the fix, the timeline
+python3 -m qrtguard timeline  # ASCII schedule — see the inversion, don't just read the number
+python3 -m qrtguard status    # honest status: what is verified, what is not, and by what
+sh scripts/verify.sh          # 18 host-side checks, one command
+```
+
+The tour runs the failure first (inheritance OFF: FAIL, 4 unbounded
+waits), then the fix (ON: WARN, same 4 waits bounded), then the same
+verdict from a trace, then a readable HTML report. Nothing in it
+needs QEMU; the parts that do are labelled, not hidden — see
+`qrtguard status`.
 
 ## Quick start (host tool — no QNX install needed)
 
 ```bash
-make verify                              # 12 host-side checks, one command
-python3 -m unittest discover -s tests    # 31 tests
+make verify                              # 18 host-side checks, one command
+python3 -m unittest discover -s tests    # 41 tests
+python3 -m qrtguard tour                     # guided 5-minute walkthrough
+python3 -m qrtguard timeline                 # ASCII schedule timeline (SVG with --out)
+python3 -m qrtguard status                   # honest status, with evidence per row
 python3 -m qrtguard demo                     # inheritance ON (WARN, exit 0)
 python3 -m qrtguard demo --no-inheritance   # inheritance OFF (FAIL, exit 1)
 python3 -m qrtguard loop                     # watchdog loop: detect → prescribe fix → re-verify
@@ -79,24 +108,31 @@ sh scripts/build_linux.sh
 
 | Check | Result |
 |---|---|
-| Unit tests | ✅ 31/31 (`make test`) |
+| Unit tests | ✅ 41/41 (`make test`) |
 | Demo ON / OFF | ✅ WARN / FAIL, numbers above |
 | Demo → trace → check-trace | ✅ same 4 inversions flagged |
 | traceprinter converter | ✅ fixture converts; `long_block` reported (priority unknown in that format) |
 | Buildfile validation | ✅ OK |
-| HTML report | ✅ generated (`report.html`) |
+| HTML report | ✅ generated (`report.html`), SVG timeline embedded |
+| Timeline (ASCII + SVG) | ✅ inversion windows visible, derived from the same data as the verdict |
+| Guided tour / honest status | ✅ `qrtguard tour` + `qrtguard status` run, exit 0 |
 | Linux smoke build | ✅ `-Wall -Wextra` clean, 200/200 messages, 0 late |
-| Full host verification | ✅ 12/12 (`make verify` / `sh scripts/verify.sh`) |
+| Full host verification | ✅ 18/18 (`make verify` / `sh scripts/verify.sh`) |
+| Video evidence (no QEMU) | ✅ 13 verbatim transcripts (`evidence/transcripts/`, `docs/VIDEO_EVIDENCE.md`) |
 | qcc compile + QEMU boot/run | ❌ needs Park's myQNX account + SDP 8.0 (`sh scripts/build_qnx.sh` fails closed, exit 2) |
 | Real tracelogger trace | ❌ needs QEMU run first |
 
 ## Honest status (2026-12-11, phase 2)
 
-- ✅ Host tool: implemented, 31/31 tests pass, demo numbers reproduced,
+- ✅ Host tool: implemented, 41/41 tests pass, demo numbers reproduced,
   demo→trace→analysis loop closed, traceprinter converter added.
-- ✅ Target C code: real message passing — control is the server
+  Judge walkthrough (`tour`, `timeline`, `status`), SVG timeline in the
+  HTML report, and a 13-transcript video evidence pack added in Loop 2.
+- ✅ Target C code: host-stub rendezvous verified — control is the server
   (`MsgReceive`/`MsgReply`), sensor the client (`MsgSend`), 200/200
-  round-trips with 0 late replies in the Linux smoke test.
+  round-trips with 0 late replies in the Linux smoke test. This exercises
+  the stub send/receive/reply sequence, not QNX execution. The printed
+  "late replies" counter detects sequence mismatches, not deadline misses.
 - ✅ Design doc (`docs/DESIGN.md`), demo video script (`docs/DEMO_SCRIPT.md`,
   host-only fallback included), Devpost submission guide (`docs/SUBMISSION.md`).
 - ❌ **Not yet verified:** `qcc` compile and QEMU boot/run. They need a
@@ -114,13 +150,15 @@ sh scripts/build_linux.sh
 
 | Path | What |
 |---|---|
-| `qrtguard/` | host tool: model, simulator, trace parser + traceprinter converter, analysis, buildfile validator, CLI, HTML report |
+| `qrtguard/` | host tool: model, simulator, trace parser + traceprinter converter, analysis, buildfile validator, CLI, HTML report, timeline visualisation (`timeline.py`), guided tour + honest status |
 | `target/rt_watchdog.c` | QNX target agent (message passing, priority inheritance, ClockCycles) |
 | `target/qnx-demo.build` | QNX 8.0 boot-image buildfile (QEMU x86_64) |
-| `scripts/` | `verify.sh` (12 host checks), `build_linux.sh`, `build_qnx.sh` (fails closed without SDP) |
-| `Makefile` | `test demo trace report linux verify qnx` |
-| `tests/test_qrtguard.py` | 31 stdlib tests |
+| `scripts/` | `verify.sh` (18 host checks), `build_linux.sh`, `build_qnx.sh` (fails closed without SDP), `capture_evidence.sh` (13 verbatim transcripts) |
+| `Makefile` | `test demo timeline tour status trace report linux verify qnx` |
+| `tests/test_qrtguard.py` | 41 stdlib tests |
 | `examples/` | `trace-demo.csv` (simulator trace, 4 inversions), `traceprinter-sample.txt` (converter fixture) |
+| `evidence/transcripts/` | verbatim transcripts of every host command (video evidence pack) |
+| `docs/VIDEO_EVIDENCE.md` | shot-by-shot video script for the no-QEMU Version B + never-show list |
 | `docs/QEMU.md` | QEMU boot/run procedure + what to send back (Park step, not yet replayed) |
 | `docs/DESIGN.md` | architecture + judging-criteria mapping + verification matrix |
 | `docs/CODELAB.md` | codelab for the Best Codelab/Tutorial bonus |

@@ -3,14 +3,24 @@
 # Host-side (no QNX install needed): test, demo, trace, report, linux, verify
 # QNX-side (needs Park's myQNX account + SDP 8.0): qnx  (fails closed, exit 2, without it)
 
-.PHONY: test demo loop trace report linux verify qnx clean
+.PHONY: test demo timeline tour status loop trace report linux verify qnx clean
 
-test:    ## run the unit tests (29)
+test:    ## run the unit tests (41)
 	python3 -m unittest discover -s tests
 
 demo:    ## run the infusion-pump demo, inheritance ON vs OFF
 	python3 -m qrtguard demo
 	python3 -m qrtguard demo --no-inheritance; true
+
+timeline: ## ASCII schedule timeline (inheritance ON vs OFF)
+	python3 -m qrtguard timeline
+	python3 -m qrtguard timeline --no-inheritance; true
+
+tour:    ## guided 5-minute walkthrough for a judge
+	python3 -m qrtguard tour
+
+status:  ## honest status: verified vs not-yet-verified, with evidence
+	python3 -m qrtguard status
 
 loop:    ## autonomous watchdog loop: detect, prescribe, re-verify
 	python3 -m qrtguard loop
