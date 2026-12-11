@@ -88,47 +88,45 @@ QEMU 실증 미완 — host stub + Linux smoke로 의미론 검증, QNX 실증�
 > failure, the fix, the timeline, the trace, the report — in 7 steps.
 > `python3 -m qrtguard timeline` shows the inversion on an ASCII
 > schedule. `sh scripts/verify.sh` runs 18 host-side checks, and
-> `python3 -m unittest discover -s tests` runs 41 tests. Every number
+> `python3 -m unittest discover -s tests` runs 45 tests. Every number
 > below reproduces from those commands.
 >
-> **Technological Implementation.** The host tool `qrtguard` (Python,
-> zero dependencies) simulates QNX fixed-priority preemptive
-> scheduling with priority inheritance, analyses `tracelogger` trace
-> exports (CSV/JSONL, plus a `traceprinter` converter), validates QNX
-> `.build` files, and writes a self-contained HTML report with an SVG
-> schedule timeline. Every finding names the thread, the time window,
-> the measured number, and a concrete fix. The companion target agent
-> (`target/rt_watchdog.c`) is intended for QNX 8.0 and is a separate message-passing workload: sensor (prio 30, 1 ms), control (prio 20) and
-> logger (prio 10) communicating over QNX native message passing
-> (`name_attach`/`name_open`, `ChannelCreate`, `MsgSend`/`MsgReceive`/
-> `MsgReply`), sharing a mutex with `PTHREAD_PRIO_INHERIT`, timestamped
-> with `ClockCycles()`. The Linux smoke build uses a host stub
-> reproducing single-slot rendezvous semantics (200/200 round-trips,
-> 0 reported late replies; that counter detects sequence mismatches).
-> This verifies the stub send/receive/reply sequence. The qcc build and
-> QNX kernel message passing on QEMU remain unverified.
+> **Technological Implementation.** RT-Guard's demo CSV contains 121
+> events, including 56 PREEMPT and four BLOCK events. `check-trace
+> examples/trace-demo.csv --strict` accepts their configured priorities;
+> the converted traceprinter fixture exits 2 because its priorities are
+> unknown. That gives CI a checkable input requirement before a wait is
+> interpreted. The separate C target uses MsgSend/MsgReceive/MsgReply;
+> the Linux host stub completes 200/200 round-trips with zero sequence
+> mismatches. qcc compilation and QEMU execution remain unverified.
 >
-> **Design.** The tour, ASCII timeline and HTML report use the same
-> simulation result. The report names the waiting thread and mutex
-> for each inversion. For traces without priorities, the analyser
-> reports long waits without calling them priority inversions.
+> **Design.** Tour Step 4 and Step 6 pass the same simulation result to
+> the ASCII renderer and HTML report. The SVG retains all 57 run blocks;
+> the default terminal view samples 100 columns. Both list the four
+> control/logger wait windows on dose_mutex. The CSV view recovers those
+> waits but does not reproduce the simulator's jitter findings.
 >
-> **Potential Impact.** A developer can compare mutex protocols before
-> building the target. The infusion-pump scenario is an illustrative
-> workload, not a medical-device validation: both runs have zero
-> deadline misses, but inheritance OFF permits interference from
-> telemetry while control waits for the logger.
+> **Potential Impact.** In our infusion-pump example, control's maximum
+> response stays 2650 us with inheritance both OFF and ON. We keep that
+> unchanged number visible: the benefit is removing telemetry's
+> interference during mutex waits, not eliminating waits or proving
+> device safety. A developer can inspect those windows before changing
+> the mutex protocol in a target workload.
 >
-> **Innovation & AI Creativity.** `python3 -m qrtguard loop` applies
-> one rule: enable inheritance, then rerun the simulation. It reports
-> 4 unbounded waits becoming 4 bounded waits, FAIL becoming WARN.
-> This is a deterministic rule, with no AI model in the runtime loop.
+> **Innovation & AI Creativity.** `python3 -m qrtguard loop` enables
+> inheritance and reruns this scenario: four unbounded waits become
+> four bounded waits, FAIL becomes WARN. We also reject missing-priority
+> input on request with `check-trace --strict`, instead of letting CI
+> mistake an incomplete trace for an inversion check. Neither operation
+> uses an AI model; both can be replayed on the host without QNX.
 >
 > **Measured result (infusion-pump demo, simulator numbers).**
 > Without priority inheritance the dose-control thread waits 1650 us,
-> unbounded — verdict FAIL, critical real-time violation. With
+> unbounded — verdict FAIL. With
 > inheritance the same 4 waits are bounded to 1050–1650 us — verdict
-> WARN. The fix is one mutex attribute, and the tool proves it by
+> WARN. Response-time jitter remains 700 us for control/logger and
+> 1950 us for telemetry against a 500 us budget. The model checks the
+> mutex attribute change by
 > re-running. Reproduce: `python3 -m qrtguard demo` vs
 > `python3 -m qrtguard demo --no-inheritance`;
 > `python3 -m qrtguard timeline` shows the same windows on a
@@ -140,7 +138,7 @@ QEMU 실증 미완 — host stub + Linux smoke로 의미론 검증, QNX 실증�
 > Run `python3 -m qrtguard status` for the per-check evidence list.
 >
 > **Try it (no QNX install needed).** `python3 -m unittest discover
-> -s tests` (41 tests), `make verify` (18 host-side checks), or follow
+> -s tests` (45 tests), `make verify` (18 host-side checks), or follow
 > codelab in `docs/CODELAB.md`: reproduce the inversion in the host
 > simulator. Its QNX build/run steps remain unverified.
 

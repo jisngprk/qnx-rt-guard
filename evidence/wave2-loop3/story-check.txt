@@ -1,0 +1,5 @@
+Tour: 7 steps match; table records per-step elapsed execution, not human reading time.
+Identity: tour ASCII argument is report SimResult argument is embedded SVG argument (is checks).
+Inheritance False: 57 SVG run blocks, 4 spans; every ASCII CPU/lane cell at widths 100 and 20000 agrees with SVG intervals + SimResult inversions.
+Inheritance True: 57 SVG run blocks, 4 spans; every ASCII CPU/lane cell at widths 100 and 20000 agrees with SVG intervals + SimResult inversions.
+ASCII is midpoint sampling: short runs can be omitted at width 100; SVG keeps all intervals. No independent schedule is generated.

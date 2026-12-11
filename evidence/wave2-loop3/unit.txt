@@ -1,0 +1,18 @@
+.......Events: 6  duration: 4000us  threads: proc/boot/rt_watchdog/1, proc/boot/rt_watchdog/2
+warning: skipped 1 traceprinter events (lifecycle / kernel-call / other classes)
+......................................
+----------------------------------------------------------------------
+Ran 45 tests in 5.008s
+
+OK
+Buildfile /home/hatch/workspace/hackathons/qnx/tests/../target/qnx-demo.build: OK
+  info: {'qnx_version_mentioned': True, 'target_mentioned': 'QEMU'}
+Buildfile /tmp/tmp3hcpdk2m.build: ISSUES
+  - no 'procnto' (QNX microkernel / process manager) line found
+  - no 'startup-*' binary (e.g. startup-x86_64) found
+  - no buildfile directives ([type=link] / [virtual=...]) found — is this a QNX buildfile?
+  - QNX version not stated in the buildfile (write e.g. '# QNX SDP 8.0, target qemu x86_64, qcc -Vgcc_ntox86_64')
+  - target (QEMU / hardware) not stated in the buildfile
+  - no libc reference found (most QNX apps link it; check the buildfile is complete)
+  info: {'qnx_version_mentioned': False, 'target_mentioned': None}
+Wrote /tmp/tmpeniqft7p/t.csv

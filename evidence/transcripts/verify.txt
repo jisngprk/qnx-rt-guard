@@ -1,9 +1,9 @@
 command: sh scripts/verify.sh
-captured: 2026-12-11 01:50 UTC
-base commit: 0e7a84f
+captured: 2026-12-11 01:56 UTC
+base commit: 57f3858
 worktree: uncommitted changes included
 ---
-PASS: unit tests (41 tests)
+PASS: unit tests (45 tests)
 PASS: demo inheritance ON: WARN, 4 bounded inversions
 PASS: demo ON inversion durations 1050/1650us
 PASS: demo inheritance OFF: FAIL, unbounded inversions

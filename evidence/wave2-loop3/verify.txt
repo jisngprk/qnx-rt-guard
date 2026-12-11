@@ -1,0 +1,20 @@
+PASS: unit tests (45 tests)
+PASS: demo inheritance ON: WARN, 4 bounded inversions
+PASS: demo ON inversion durations 1050/1650us
+PASS: demo inheritance OFF: FAIL, unbounded inversions
+PASS: loop prescribes the fix and re-verifies (4 unbounded -> 4 bounded)
+PASS: demo trace -> check-trace flags 4 priority inversions
+PASS: check-trace examples/trace-demo.csv
+PASS: check-buildfile target/qnx-demo.build
+PASS: traceprinter-to-csv fixture
+PASS: converted fixture -> check-trace reports long_block (priority unknown)
+PASS: report --out writes HTML
+PASS: report embeds SVG timeline
+PASS: report carries the honest-status box
+PASS: timeline ON: inversion windows bounded
+PASS: timeline OFF: inversions UNBOUNDED
+PASS: tour runs (guided judge walkthrough)
+PASS: status labels unverified items
+PASS: Linux smoke build + run (200 MsgSend/MsgReceive, 0 late)
+
+verify: 18 passed, 0 failed (host-side only; QNX checks need SDP — see scripts/build_qnx.sh)

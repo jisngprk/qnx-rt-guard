@@ -1,14 +1,14 @@
 command: python3 -m qrtguard tour
-captured: 2026-12-11 01:50 UTC
-base commit: 0e7a84f
+captured: 2026-12-11 01:56 UTC
+base commit: 57f3858
 worktree: uncommitted changes included
 ---
 == QNX RT-Guard — guided tour (about 5 minutes) ==
 
 Step 1 — the question.
   An infusion-pump controller: sensor (prio 30, 1 ms), control
-  (prio 20), telemetry (prio 15), logger (prio 10) share one
-  mutex, dose_mutex. Will control meet its deadline — and if
+  (prio 20), telemetry (prio 15), logger (prio 10). Only control
+  and logger share dose_mutex. Will control meet its deadline — and if
   not, which thread is in its way?
 
 Step 2 — without priority inheritance: it fails.
@@ -42,11 +42,13 @@ Inversion: control waited 1050us (11200–12250us) for logger on dose_mutex — 
 Inversion: control waited 1650us (16200–17850us) for logger on dose_mutex — bounded by inheritance
 
   Look at: in each marked window control (x) is blocked
-  while logger (m) holds the mutex. With inheritance on,
+  while logger holds the mutex (# running, m when preempted). With inheritance on,
   telemetry never cuts in front of the holder.
 
-Step 5 — the same verdict from a trace, not just the simulator.
+Step 5 — recover the four wait windows from simulator-derived CSV.
   check-trace on the demo trace: WARN — real-time budget at risk — 4 finding(s), same 4 inversions.
+
+  Trace findings are wait evidence; simulator jitter findings are not reproduced.
 
 Step 6 — a report a teammate can read.
   HTML report written (/tmp/qrtguard-tour-report.html) — verdict, SVG timeline,

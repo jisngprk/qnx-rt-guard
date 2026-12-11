@@ -1,12 +1,12 @@
 command: sh scripts/build_linux.sh
-captured: 2026-12-11 01:50 UTC
-base commit: 0e7a84f
+captured: 2026-12-11 01:56 UTC
+base commit: 57f3858
 worktree: uncommitted changes included
 ---
 logger: done
 control: received 200 samples via MsgReceive, replied 200 verdicts
-sensor: 200 samples sent via MsgSend, max period jitter 54692149 ns, late replies 0
-rt_watchdog: max sensor period jitter 54692149 ns, late replies 0 (QNX target: see README)
+sensor: 200 samples sent via MsgSend, max period jitter 60244212 ns, late replies 0
+rt_watchdog: max sensor period jitter 60244212 ns, late replies 0 (QNX target: see README)
 Linux smoke test OK: 200 MsgSend/MsgReceive round-trips, 0 late replies.
 ---
 exit: 0

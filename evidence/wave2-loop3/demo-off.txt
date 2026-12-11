@@ -1,0 +1,41 @@
+$ python3 -m qrtguard demo --no-inheritance
+
+== demo scenario (inheritance=off) ==
+Verdict: FAIL — critical real-time violation
+  [WARNING ] jitter: telemetry response-time jitter 650us exceeds budget 500us.
+             fix: Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.
+  [WARNING ] jitter: logger response-time jitter 700us exceeds budget 500us.
+             fix: Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+  [CRITICAL] priority_inversion: control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).
+             fix: Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.
+
+Summary: {
+  "jobs": 35,
+  "deadline_misses": 0,
+  "inversions": 4,
+  "max_response_us": {
+    "sensor": 100,
+    "telemetry": 1350,
+    "control": 2650,
+    "logger": 4400
+  },
+  "max_jitter_us": {
+    "sensor": 0,
+    "telemetry": 650,
+    "control": 0,
+    "logger": 700
+  }
+}
+Deadline misses: 0  Inversions: 4
+  inversion: control waited 1650us (bounded=False) for logger on dose_mutex
+  inversion: control waited 1650us (bounded=False) for logger on dose_mutex
+  inversion: control waited 1650us (bounded=False) for logger on dose_mutex
+  inversion: control waited 1650us (bounded=False) for logger on dose_mutex
+
+exit: 1

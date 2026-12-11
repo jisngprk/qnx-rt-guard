@@ -74,7 +74,7 @@ Measured (simulator, horizon 20 ms, 35 jobs, 0 deadline misses):
 
 | | Inheritance ON | OFF |
 |---|---|---|
-| Verdict | WARN | **FAIL — critical real-time violation** |
+| Verdict | WARN | **FAIL (unbounded mutex waits)** |
 | Inversions | 4, 1050–1650 us, **bounded** | 4, 1650 us, **unbounded** |
 | Max response, control | 2650 us | 2650 us |
 
@@ -105,7 +105,7 @@ works by re-running with it on.
 
 | Criterion | Evidence in this repo |
 |---|---|
-| Technological Implementation | Host tool + Linux host-stub target build run (QNX execution unverified); 41 tests; `make verify` (18 checks); deterministic simulator; host-stub send/receive/reply rendezvous; `qrtguard status` names the evidence for every claim |
+| Technological Implementation | Host tool + Linux host-stub target build run (QNX execution unverified); 45 tests; `make verify` (18 checks); deterministic simulator; host-stub send/receive/reply rendezvous; `qrtguard status` names the evidence for every claim |
 | Design | One question, one verdict, one fix per finding; HTML report a non-expert can read; `qrtguard tour` walks a judge through the whole story in 5 minutes; `timeline` shows the inversion on a schedule; codelab teaches the concept in 90 min |
 | Potential Impact | Illustrative infusion-pump scenario: both simulator runs have zero deadline misses; the tool identifies four mutex waits; video evidence pack (`docs/VIDEO_EVIDENCE.md`) shows the failure and the fix without faking a QEMU run |
 | Innovation & AI Creativity | Watchdog as an autonomous loop (monitor → detect → diagnose → prescribe → re-verify by simulation) — `qrtguard loop` runs it in code; trace analysis that refuses to over-claim (see below); timeline visualisation makes an invisible scheduling failure visible |
@@ -117,7 +117,9 @@ works by re-running with it on.
    `analyze_trace` reports long BLOCK waits from such traces as
    `long_block` findings — never as `priority_inversion`. The demo
    CSV (simulator-derived, real priorities) is the path that yields
-   an inversion verdict.
+   an inversion verdict. `check-trace --strict` rejects missing or invalid
+   scheduling priorities with exit 2 before analysis; it also rejects an
+   input with no scheduling events. Priority presence is not provenance.
 2. **Linux numbers are Linux numbers.** The smoke-test build prints
    Linux jitter (tens of ms on a shared non-RT VM) and the README
    forbids quoting it as QNX timing. No QNX timing number in this
@@ -131,7 +133,7 @@ works by re-running with it on.
 
 | Check | Result | How |
 |---|---|---|
-| Unit tests | ✅ 41/41 | `python3 -m unittest discover -s tests` |
+| Unit tests | ✅ 45/45 | `python3 -m unittest discover -s tests` |
 | Demo ON / OFF | ✅ WARN / FAIL, numbers as §demo | `python3 -m qrtguard demo [--no-inheritance]` |
 | Demo → trace → check-trace | ✅ 4 inversions flagged | `demo --trace-out` + `check-trace` |
 | Trace example | ✅ WARN, 4 inversions | `check-trace examples/trace-demo.csv` |

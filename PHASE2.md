@@ -689,3 +689,73 @@ reported as QNX timing. Earlier PHASE2 sections remain historical records.
 - Loop 1 + Loop 2 + 인계받은 미커밋 변경을 하나의 로컬 커밋으로 묶는다.
   PLAN-RERUN.md는 입력 상태 그대로 제외하며 SHA-256 일치 확인.
   계정 생성·제출·결제·push 없음. QEMU 실행은 계속 미검증이다.
+
+
+## 11. Wave 2 재검토 — Loop 3 (2026-12-11 UTC)
+
+### 심사위원 7단계 동선 — 실행 후 대조
+
+입력은 `python3 -m qrtguard tour` 한 번이며 단계는 자동 진행한다.
+아래 시간은 단계별 실행 시간이다. 사람이 읽는 시간은 측정하지 않았다.
+원문은 `evidence/wave2-loop3/tour-before.txt`, `tour-after.txt`에 보존했다.
+
+| Step | Input command | Expected output | Actual output | Execution time |
+|---|---|---|---|---|
+| 1 | `python3 -m qrtguard tour` (automatic step 1) | sensor 30/1ms, control 20, telemetry 15, logger 10; control/logger share dose_mutex | Matches; see tour-after.txt Step 1 | 0.000053 s |
+| 2 | `python3 -m qrtguard tour` (automatic step 2) | FAIL; 4 × 1650 us UNBOUNDED; 0 deadline misses | Matches; see tour-after.txt Step 2 | 0.314039 s |
+| 3 | `python3 -m qrtguard tour` (automatic step 3) | WARN; 4 bounded waits, 1050–1650 us | Matches; see tour-after.txt Step 3 | 0.093906 s |
+| 4 | `python3 -m qrtguard tour` (automatic step 4) | 100-column ASCII; x waiter, # running holder, m preempted holder | Matches; see tour-after.txt Step 4 | 0.000835 s |
+| 5 | `python3 -m qrtguard tour` (automatic step 5) | WARN; 4 wait findings; no simulator jitter findings | Matches; see tour-after.txt Step 5 | 0.001223 s |
+| 6 | `python3 -m qrtguard tour` (automatic step 6) | HTML at /tmp/qrtguard-tour-report.html; SVG + findings + evidence limits | Matches; see tour-after.txt Step 6 | 0.015689 s |
+| 7 | `python3 -m qrtguard tour` (automatic step 7) | QEMU unverified; Linux stub 200/200, 0 sequence mismatches | Matches; see tour-after.txt Step 7 | 0.000757 s |
+
+발견·수정한 기대/실제 불일치: Step 1은 네 스레드 전부가 mutex를
+공유하는 듯 설명했지만 실제 사용자는 control/logger뿐이다. Step 4는
+holder를 m으로만 설명했지만 실행 중이면 #, 선점 중이면 m이다.
+Step 5의 같은 verdict라는 말은 jitter 분석까지 같다는 뜻으로 읽힐
+수 있어 네 wait window 복원으로 고쳤다. CSV는 4 finding, simulator는
+jitter 3개를 포함한 7 finding이다. 나머지 단계는 기대와 일치했다.
+
+`check_story.py`는 tour의 ASCII 인자, HTML report의 인자, 내부 SVG의
+인자가 `is`로 같은 SimResult임을 실행 중 확인한다. ON/OFF 각각 SVG
+57개 run block과 4개 span을 대조하고, ASCII 폭 100/20000의 모든
+CPU/스레드 칸을 SVG 구간 및 SimResult.inversions와 비교해 통과했다.
+두 렌더러에 별도 스케줄 데이터는 없다. 단 ASCII는 중간 시점 표본이므로
+폭 100에서는 짧은 run을 생략할 수 있다. 입력 horizon 20000 us와 실제
+마지막 run 19400 us를 구별해 검사했다. SVG/report의 예시 표기도 유지.
+
+### 약한 기준 보강 — 새 기능 정확히 1개
+
+`check-trace --strict`를 추가했다. CSV/JSONL의 scheduling event에
+priority가 없거나 0/범위 밖이면 verdict 없이 stderr 진단과 exit 2를
+낸다. scheduling event가 없는 입력도 거부한다. INTR/TIMER는 제외.
+기본 모드의 unknown-priority long_block 분석은 그대로다. 데모 CSV는
+strict exit 0, 변환된 traceprinter fixture는 strict exit 2로 직접 확인.
+누락/부분 누락/음수/256/JSONL/빈 입력/interrupt 및 기본 모드 호환성을
+4개 단위 테스트로 검증했다. README/CODELAB/SUBMISSION/DESIGN에 설명.
+priority 존재 확인은 출처나 mutex holder 증명이 아니다. 기존 converter,
+autostart, status evidence labels는 재추가하지 않았다. 기존 평가 4/10,
+5/10을 새 점수로 올려 주장하지 않는다. QEMU 실증은 계속 미완이다.
+
+### 문구·수치 감사 및 최종 검증
+
+- 제공된 Osmani 원칙을 적용해 SUBMISSION의 네 기준을 121 events,
+  strict exit 2, 동일 SimResult, 상속 후에도 그대로인 control 2650 us,
+  실제 실행되는 loop로 다시 썼다. 네 제출 문서의 지정 cliché 및
+  bare real-time 표현은 0건. 금지된 두 과장 표현 검색은 현재 copy에서
+  0건이며, 과거 §8의 삭제 문구 인용 2곳만 남는다.
+- README/SUBMISSION/PHASE2/DESIGN의 숫자 전수 목록과 판정은
+  `evidence/wave2-loop3/number-inventory.txt`, `number-audit.txt`,
+  `README.md`에 있다. 현재 단위 테스트 수는 41→45로 수정했고,
+  과거 PHASE2 기록은 보존했다. 나머지 demo 수치·18 checks·13 transcripts·
+  200/200은 일치했다. 날짜/영상 길이/설치 시간은 계획값이며 QNX
+  실행 수치로 취급하지 않았다. QNX jitter는 여전히 not validated.
+- 최종 단위 **45/45** (기존 41 + 신규 4), verify **18/18**, Linux
+  smoke **200/200, 0 late** (순서 불일치 0), demo ON **0** / OFF **1**.
+  로그: `evidence/wave2-loop3/unit.txt`, `verify.txt`, `linux.txt`,
+  `demo-on.txt`, `demo-off.txt`. 13 transcripts도 재캡처했고 기존
+  rendering/surfaces probes가 통과했다. tour 두 실행 byte-identical.
+- PLAN-RERUN.md SHA-256:
+  `ea5d9c06b86fabc10d6e6add1f967d8a8a9ab1b82d04ec9cacead9ac27e1b685`.
+  수정하거나 stage하지 않았다. 이 절 이전 PHASE2 bytes는 보존했다.
+  Loop 3 변경만 추가 로컬 커밋 하나로 묶는다. 계정 생성·제출·결제·push 없음.

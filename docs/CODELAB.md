@@ -99,6 +99,19 @@ so a long BLOCK in a real trace is reported as `long_block` evidence,
 not as a priority inversion — the inversion verdict needs priorities,
 which the simulator trace (`demo --trace-out`) provides.
 
+For a host-only input check, run:
+
+```sh
+python3 -m qrtguard check-trace examples/trace-demo.csv --strict  # exit 0
+python3 -m qrtguard traceprinter-to-csv examples/traceprinter-sample.txt --out /tmp/rtguard-fixture.csv
+python3 -m qrtguard check-trace /tmp/rtguard-fixture.csv --strict  # exit 2, no verdict
+```
+
+Strict mode requires priorities 1–255 on every scheduling event in CSV
+or JSONL; INTR/TIMER are exempt. Supply a verified thread table before
+using it on target exports. It cannot verify the supplied values' origin.
+Default mode still reports unknown-priority waits as `long_block`.
+
 ## What you learned
 
 - How to get free QNX 8.0, build and boot a QNX image in QEMU.
@@ -117,6 +130,6 @@ and SDP download. The converter itself (`traceprinter-to-csv`) is
 implemented and tested against a fixture grounded in the official
 `traceprinter` docs (`examples/traceprinter-sample.txt`); it still
 needs a real QEMU trace to confirm the SDP build's exact output.
-Steps 5 (host tool) is verified: 41/41 tests pass,
+Steps 5 (host tool) is verified: 45/45 tests pass,
 demo numbers reproduced 2026-12-11. If a step fails for you, the host
 tool still runs without any QNX install (`python3 -m qrtguard demo`).

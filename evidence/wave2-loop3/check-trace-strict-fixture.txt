@@ -1,0 +1,4 @@
+$ python3 -m qrtguard check-trace /tmp/qnx_verify_tp.csv --strict
+error: strict trace check: missing/invalid priorities (expected 1..255) for: proc/boot/rt_watchdog/1, proc/boot/rt_watchdog/2. Supply priorities from the thread table; no verdict issued.
+
+exit: 2

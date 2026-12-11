@@ -33,7 +33,7 @@ telemetry prio 15, logger prio 10 sharing `dose_mutex`:
 
 | | Priority inheritance ON | OFF |
 |---|---|---|
-| Verdict | WARN (bounded waits) | **FAIL — critical real-time violation** |
+| Verdict | WARN (bounded waits) | **FAIL (unbounded mutex waits)** |
 | Priority inversions | 4, 1050–1650 us, bounded | 4, 1650 us, **unbounded** |
 | Deadline misses | 0 | 0 |
 | Max response, control | 2650 us | 2650 us |
@@ -55,7 +55,7 @@ sh scripts/verify.sh          # 18 host-side checks, one command
 
 The tour runs the failure first (inheritance OFF: FAIL, 4 unbounded
 waits), then the fix (ON: WARN, same 4 waits bounded), then the same
-verdict from a trace, then a readable HTML report. Nothing in it
+four wait windows from simulator-derived CSV, then an HTML report. Nothing in it
 needs QEMU; the parts that do are labelled, not hidden — see
 `qrtguard status`.
 
@@ -63,7 +63,7 @@ needs QEMU; the parts that do are labelled, not hidden — see
 
 ```bash
 make verify                              # 18 host-side checks, one command
-python3 -m unittest discover -s tests    # 41 tests
+python3 -m unittest discover -s tests    # 45 tests
 python3 -m qrtguard tour                     # guided 5-minute walkthrough
 python3 -m qrtguard timeline                 # ASCII schedule timeline (SVG with --out)
 python3 -m qrtguard status                   # honest status, with evidence per row
@@ -72,11 +72,19 @@ python3 -m qrtguard demo --no-inheritance   # inheritance OFF (FAIL, exit 1)
 python3 -m qrtguard loop                     # watchdog loop: detect → prescribe fix → re-verify
 python3 -m qrtguard demo --trace-out demo.csv
 python3 -m qrtguard check-trace demo.csv     # flags the same 4 inversions
-python3 -m qrtguard check-trace examples/trace-demo.csv
+python3 -m qrtguard check-trace examples/trace-demo.csv --strict
 python3 -m qrtguard traceprinter-to-csv examples/traceprinter-sample.txt --out tp.csv
 python3 -m qrtguard check-buildfile target/qnx-demo.build
 python3 -m qrtguard report --out report.html
 ```
+
+`check-trace --strict` exits 2 without a verdict if any scheduling event
+has a missing, zero, or out-of-range priority (valid range: 1–255), or
+there are no scheduling events. CSV and JSONL are supported; INTR/TIMER
+need no thread priority. Use this as a CI input gate before interpreting
+waits. It checks supplied priorities, not their provenance. The default
+mode still reports `long_block` for the traceprinter fixture with unknown
+priorities. Strict mode does not prove a mutex holder or QNX execution.
 
 ## QNX target build (needs QNX SDP 8.0 — see RESEARCH.md)
 
@@ -108,7 +116,7 @@ sh scripts/build_linux.sh
 
 | Check | Result |
 |---|---|
-| Unit tests | ✅ 41/41 (`make test`) |
+| Unit tests | ✅ 45/45 (`make test`) |
 | Demo ON / OFF | ✅ WARN / FAIL, numbers above |
 | Demo → trace → check-trace | ✅ same 4 inversions flagged |
 | traceprinter converter | ✅ fixture converts; `long_block` reported (priority unknown in that format) |
@@ -124,7 +132,7 @@ sh scripts/build_linux.sh
 
 ## Honest status (2026-12-11, phase 2)
 
-- ✅ Host tool: implemented, 41/41 tests pass, demo numbers reproduced,
+- ✅ Host tool: implemented, 45/45 tests pass, demo numbers reproduced,
   demo→trace→analysis loop closed, traceprinter converter added.
   Judge walkthrough (`tour`, `timeline`, `status`), SVG timeline in the
   HTML report, and a 13-transcript video evidence pack added in Loop 2.
@@ -155,7 +163,7 @@ sh scripts/build_linux.sh
 | `target/qnx-demo.build` | QNX 8.0 boot-image buildfile (QEMU x86_64) |
 | `scripts/` | `verify.sh` (18 host checks), `build_linux.sh`, `build_qnx.sh` (fails closed without SDP), `capture_evidence.sh` (13 verbatim transcripts) |
 | `Makefile` | `test demo timeline tour status trace report linux verify qnx` |
-| `tests/test_qrtguard.py` | 41 stdlib tests |
+| `tests/test_qrtguard.py` | 45 stdlib tests |
 | `examples/` | `trace-demo.csv` (simulator trace, 4 inversions), `traceprinter-sample.txt` (converter fixture) |
 | `evidence/transcripts/` | verbatim transcripts of every host command (video evidence pack) |
 | `docs/VIDEO_EVIDENCE.md` | shot-by-shot video script for the no-QEMU Version B + never-show list |

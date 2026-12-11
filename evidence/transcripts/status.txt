@@ -1,11 +1,11 @@
 command: python3 -m qrtguard status
-captured: 2026-12-11 01:50 UTC
-base commit: 0e7a84f
+captured: 2026-12-11 01:56 UTC
+base commit: 57f3858
 worktree: uncommitted changes included
 ---
 == QNX RT-Guard — honest status ==
 Check                                                      Status             Evidence
-Host tool (simulate / trace / buildfile / report)          VERIFIED           41 unit tests, `make verify` — this VM, no QNX install
+Host tool (simulate / trace / buildfile / report)          VERIFIED           45 unit tests, `make verify` — this VM, no QNX install
 Demo numbers (4 inversions, 1050–1650us bounded)           VERIFIED           simulator, deterministic — `qrtguard demo` reproduces them
 Demo trace -> check-trace flags the same 4 inversions      VERIFIED           simulator-derived CSV, configured priorities (not measured)
 traceprinter converter (fixture)                           VERIFIED           fixture from QNX 8.0 traceprinter docs; real output untested

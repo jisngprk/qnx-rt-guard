@@ -99,7 +99,24 @@ def cmd_loop(args) -> int:
 
 
 def cmd_trace(args) -> int:
-    trace = load_trace(args.trace)
+    try:
+        trace = load_trace(args.trace)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"error: cannot load trace: {exc}", file=sys.stderr)
+        return 2
+    if args.strict:
+        # INTR/TIMER are not thread scheduling evidence and need no priority.
+        scheduling = [e for e in trace.events if e.event in {
+            "RUN", "READY", "BLOCK", "PREEMPT", "MSG_SEND", "MSG_REPLY",
+            "MUTEX_LOCK", "MUTEX_UNLOCK"}]
+        missing = sorted({e.thread for e in scheduling if not 1 <= e.priority <= 255})
+        if not scheduling or missing:
+            reason = ("missing/invalid priorities (expected 1..255) for: "
+                      + ", ".join(missing)) if missing else "no thread scheduling events"
+            print(f"error: strict trace check: {reason}. "
+                  "Supply priorities from the thread table; no verdict issued.",
+                  file=sys.stderr)
+            return 2
     report = analyze_trace(trace)
     _print_report(report, f"trace {args.trace}")
     print(f"\nSummary: {json.dumps(report.summary, indent=2)}")
@@ -186,7 +203,7 @@ def cmd_status(args) -> int:
     """
     rows = [
         ("Host tool (simulate / trace / buildfile / report)", "VERIFIED",
-         "41 unit tests, `make verify` — this VM, no QNX install"),
+         "45 unit tests, `make verify` — this VM, no QNX install"),
         ("Demo numbers (4 inversions, 1050–1650us bounded)", "VERIFIED",
          "simulator, deterministic — `qrtguard demo` reproduces them"),
         ("Demo trace -> check-trace flags the same 4 inversions", "VERIFIED",
@@ -227,8 +244,8 @@ def cmd_tour(args) -> int:
     print("== QNX RT-Guard — guided tour (about 5 minutes) ==\n")
     print("Step 1 — the question.")
     print("  An infusion-pump controller: sensor (prio 30, 1 ms), control")
-    print("  (prio 20), telemetry (prio 15), logger (prio 10) share one")
-    print("  mutex, dose_mutex. Will control meet its deadline — and if")
+    print("  (prio 20), telemetry (prio 15), logger (prio 10). Only control")
+    print("  and logger share dose_mutex. Will control meet its deadline — and if")
     print("  not, which thread is in its way?\n")
     print("Step 2 — without priority inheritance: it fails.")
     _, rep_off, _ = _simulate_demo(False)
@@ -248,9 +265,9 @@ def cmd_tour(args) -> int:
     print("Step 4 — see it, don't just read the number (timeline).")
     print(render_ascii(result_on, tasks, width=100))
     print("  Look at: in each marked window control (x) is blocked")
-    print("  while logger (m) holds the mutex. With inheritance on,")
+    print("  while logger holds the mutex (# running, m when preempted). With inheritance on,")
     print("  telemetry never cuts in front of the holder.\n")
-    print("Step 5 — the same verdict from a trace, not just the simulator.")
+    print("Step 5 — recover the four wait windows from simulator-derived CSV.")
     # In-memory: render the demo trace CSV and parse it directly —
     # no temp file, so the tour works even when /tmp is full
     # (Loop 3: /tmp filled by other agents broke the tour's
@@ -261,6 +278,7 @@ def cmd_tour(args) -> int:
     rep_trace = analyze_trace(trace)
     print(f"  check-trace on the demo trace: {rep_trace.verdict} — "
           f"{len(rep_trace.findings)} finding(s), same 4 inversions.\n")
+    print("  Trace findings are wait evidence; simulator jitter findings are not reproduced.\n")
     print("Step 6 — a report a teammate can read.")
     # Deterministic path (not a TemporaryDirectory): the tour output
     # must be reproducible verbatim — a random /tmp/tmpXXXX path in
@@ -308,6 +326,8 @@ def main(argv: list[str] | None = None) -> int:
     tp.set_defaults(func=cmd_traceprinter)
     t = sub.add_parser("check-trace", help="analyse a QNX trace CSV/JSONL export")
     t.add_argument("trace")
+    t.add_argument("--strict", action="store_true",
+                   help="require priorities 1..255 on every scheduling event; exit 2 otherwise")
     t.set_defaults(func=cmd_trace)
     b = sub.add_parser("check-buildfile", help="validate a QNX .build file")
     b.add_argument("buildfile")

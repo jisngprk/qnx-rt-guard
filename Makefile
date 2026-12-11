@@ -5,7 +5,7 @@
 
 .PHONY: test demo timeline tour status loop trace report linux verify qnx clean
 
-test:    ## run the unit tests (41)
+test:    ## run the unit tests (45)
 	python3 -m unittest discover -s tests
 
 demo:    ## run the infusion-pump demo, inheritance ON vs OFF

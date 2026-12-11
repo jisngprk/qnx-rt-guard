@@ -1,0 +1,16 @@
+build-linux: exit 0; command: sh scripts/build_linux.sh
+check-buildfile: exit 0; command: python3 -m qrtguard check-buildfile target/qnx-demo.build
+check-trace: exit 0; command: python3 -m qrtguard check-trace examples/trace-demo.csv
+demo-off: exit 1; command: python3 -m qrtguard demo --no-inheritance
+demo-on: exit 0; command: python3 -m qrtguard demo
+loop: exit 0; command: python3 -m qrtguard loop
+report: exit 0; command: python3 -m qrtguard report --out /tmp/qnx_evidence_report.html
+status: exit 0; command: python3 -m qrtguard status
+timeline-off: exit 0; command: python3 -m qrtguard timeline --no-inheritance
+timeline-on: exit 0; command: python3 -m qrtguard timeline
+tour: exit 0; command: python3 -m qrtguard tour
+traceprinter: exit 0; command: python3 -m qrtguard traceprinter-to-csv examples/traceprinter-sample.txt --out /tmp/qnx_evidence_tp.csv
+verify: exit 0; command: sh scripts/verify.sh
+tour: two byte-identical runs; fixed primary path; injected error selects fixed fallback path (no fallback write)
+SVG: 57 run blocks and 4 inversion labels match actual SimResult; report/tour/captured report byte-identical; CSV regenerated identically
+Version B: consistent fallback in three surfaces; paste-ready description has no QEMU placeholder

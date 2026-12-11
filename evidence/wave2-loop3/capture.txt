@@ -1,0 +1,14 @@
+captured evidence/transcripts/tour.txt
+captured evidence/transcripts/timeline-on.txt
+captured evidence/transcripts/timeline-off.txt
+captured evidence/transcripts/demo-on.txt
+captured evidence/transcripts/demo-off.txt
+captured evidence/transcripts/loop.txt
+captured evidence/transcripts/check-trace.txt
+captured evidence/transcripts/traceprinter.txt
+captured evidence/transcripts/check-buildfile.txt
+captured evidence/transcripts/status.txt
+captured evidence/transcripts/build-linux.txt
+captured evidence/transcripts/report.txt
+captured evidence/transcripts/verify.txt
+evidence: 13 transcripts in evidence/transcripts

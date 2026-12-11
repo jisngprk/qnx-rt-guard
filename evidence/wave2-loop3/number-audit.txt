@@ -1,0 +1,195 @@
+{
+  "inheritance": true,
+  "verdict": "WARN — real-time budget at risk",
+  "summary": {
+    "jobs": 35,
+    "deadline_misses": 0,
+    "inversions": 4,
+    "max_response_us": {
+      "sensor": 100,
+      "telemetry": 2650,
+      "control": 2650,
+      "logger": 4400
+    },
+    "max_jitter_us": {
+      "sensor": 0,
+      "telemetry": 1950,
+      "control": 700,
+      "logger": 700
+    }
+  },
+  "findings": [
+    {
+      "severity": "warning",
+      "kind": "jitter",
+      "subject": "telemetry",
+      "message": "telemetry response-time jitter 1950us exceeds budget 500us.",
+      "measured_us": 1950,
+      "budget_us": 500,
+      "remediation": "Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.",
+      "at_us": null
+    },
+    {
+      "severity": "warning",
+      "kind": "jitter",
+      "subject": "control",
+      "message": "control response-time jitter 700us exceeds budget 500us.",
+      "measured_us": 700,
+      "budget_us": 500,
+      "remediation": "Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.",
+      "at_us": null
+    },
+    {
+      "severity": "warning",
+      "kind": "jitter",
+      "subject": "logger",
+      "message": "logger response-time jitter 700us exceeds budget 500us.",
+      "measured_us": 700,
+      "budget_us": 500,
+      "remediation": "Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.",
+      "at_us": null
+    },
+    {
+      "severity": "warning",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1650us for logger holding dose_mutex (bounded by priority inheritance).",
+      "measured_us": 1650,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 1200
+    },
+    {
+      "severity": "warning",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1050us for logger holding dose_mutex (bounded by priority inheritance).",
+      "measured_us": 1050,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 6200
+    },
+    {
+      "severity": "warning",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1050us for logger holding dose_mutex (bounded by priority inheritance).",
+      "measured_us": 1050,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 11200
+    },
+    {
+      "severity": "warning",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1650us for logger holding dose_mutex (bounded by priority inheritance).",
+      "measured_us": 1650,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 16200
+    }
+  ],
+  "waits_us": [
+    1650,
+    1050,
+    1050,
+    1650
+  ],
+  "timeline_end_us": 19400
+}
+Counter({'RUN': 61, 'PREEMPT': 56, 'BLOCK': 4})
+{
+  "inheritance": false,
+  "verdict": "FAIL — critical real-time violation",
+  "summary": {
+    "jobs": 35,
+    "deadline_misses": 0,
+    "inversions": 4,
+    "max_response_us": {
+      "sensor": 100,
+      "telemetry": 1350,
+      "control": 2650,
+      "logger": 4400
+    },
+    "max_jitter_us": {
+      "sensor": 0,
+      "telemetry": 650,
+      "control": 0,
+      "logger": 700
+    }
+  },
+  "findings": [
+    {
+      "severity": "warning",
+      "kind": "jitter",
+      "subject": "telemetry",
+      "message": "telemetry response-time jitter 650us exceeds budget 500us.",
+      "measured_us": 650,
+      "budget_us": 500,
+      "remediation": "Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.",
+      "at_us": null
+    },
+    {
+      "severity": "warning",
+      "kind": "jitter",
+      "subject": "logger",
+      "message": "logger response-time jitter 700us exceeds budget 500us.",
+      "measured_us": 700,
+      "budget_us": 500,
+      "remediation": "Look for aperiodic interference (interrupts, low-priority work holding a shared mutex); consider SCHED_SPORADIC or isolating the thread on its own core.",
+      "at_us": null
+    },
+    {
+      "severity": "critical",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).",
+      "measured_us": 1650,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 1200
+    },
+    {
+      "severity": "critical",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).",
+      "measured_us": 1650,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 6200
+    },
+    {
+      "severity": "critical",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).",
+      "measured_us": 1650,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 11200
+    },
+    {
+      "severity": "critical",
+      "kind": "priority_inversion",
+      "subject": "control",
+      "message": "control waited 1650us for logger holding dose_mutex (UNBOUNDED — no inheritance).",
+      "measured_us": 1650,
+      "budget_us": 1000,
+      "remediation": "Enable priority inheritance on the mutex (pthread_mutexattr_setprotocol PTHREAD_PRIO_INHERIT), shorten the critical section, or use a priority-ceiling mutex so the holder runs at the ceiling while it holds the lock.",
+      "at_us": 16200
+    }
+  ],
+  "waits_us": [
+    1650,
+    1650,
+    1650,
+    1650
+  ],
+  "timeline_end_us": 19400
+}
+['demo']: exit 0
+['demo', '--no-inheritance']: exit 1
+['check-trace', 'examples/trace-demo.csv', '--strict']: exit 0
+['check-trace', '/tmp/qnx_verify_tp.csv', '--strict']: exit 2

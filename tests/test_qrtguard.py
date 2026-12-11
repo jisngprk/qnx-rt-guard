@@ -4,7 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -358,7 +358,7 @@ class TestTourAndStatus(unittest.TestCase):
         self.assertIn("VERIFIED", out)
         self.assertIn("Linux timing is never QNX timing", out)
         # Loop 3: status said "31+ unit tests" after the suite grew to 41.
-        self.assertIn("41 unit tests", out)
+        self.assertIn("45 unit tests", out)
         self.assertNotIn("31", out)
 
     def test_report_html_embeds_svg_timeline_and_honesty_box(self):
@@ -429,6 +429,56 @@ class TestCli(unittest.TestCase):
             self.assertEqual(cli_main(["check-buildfile", bad]), 1)
         finally:
             os.unlink(bad)
+
+
+class TestStrictTrace(unittest.TestCase):
+    def run_trace(self, text, suffix=".csv", strict=True):
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "trace" + suffix)
+            with open(path, "w") as fh:
+                fh.write(text)
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = cli_main(["check-trace", path] + (["--strict"] if strict else []))
+            return rc, out.getvalue(), err.getvalue()
+
+    def test_strict_accepts_demo_and_interrupts(self):
+        with open(os.path.join(ROOT, "examples/trace-demo.csv")) as fh:
+            text = fh.read()
+        rc, out, err = self.run_trace(text + "20000,INTR,interrupt,0,enter\n")
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.count("] priority_inversion:"), 4)
+        self.assertEqual(err, "")
+
+    def test_strict_rejects_missing_partial_and_invalid_priorities(self):
+        for priority in ("", "0", "-1", "256"):
+            with self.subTest(priority=priority):
+                rc, out, err = self.run_trace(
+                    "timestamp_us,event,thread,priority,detail\n"
+                    f"0,BLOCK,control,{priority},mutex\n1000,RUN,control,20,resumed\n")
+                self.assertEqual(rc, 2)
+                self.assertNotIn("Verdict:", out)
+                self.assertIn("control", err)
+        rc, _, _ = self.run_trace("timestamp_us,event,thread\n0,RUN,control\n")
+        self.assertEqual(rc, 2)
+
+    def test_strict_jsonl_and_empty_trace(self):
+        for text in ('', '{"timestamp_us":0,"event":"RUN","thread":"control"}\n'):
+            self.assertEqual(self.run_trace(text, ".jsonl")[0], 2)
+        self.assertEqual(self.run_trace(
+            '{"timestamp_us":0,"event":"RUN","thread":"control","priority":20}\n',
+            ".jsonl")[0], 0)
+
+    def test_default_keeps_unknown_priority_wait_evidence(self):
+        with open(os.path.join(ROOT, "examples/traceprinter-sample.txt")) as fh:
+            trace = parse_traceprinter(fh.read())
+        text = "timestamp_us,event,thread,priority,detail\n" + "".join(
+            f"{e.timestamp_us},{e.event},{e.thread},{e.priority},{e.detail}\n"
+            for e in trace.events)
+        rc, out, _ = self.run_trace(text, strict=False)
+        self.assertEqual(rc, 0)
+        self.assertIn("long_block", out)
+        self.assertEqual(self.run_trace(text)[0], 2)
 
 
 if __name__ == "__main__":

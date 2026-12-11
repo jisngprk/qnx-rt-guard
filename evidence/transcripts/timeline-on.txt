@@ -1,6 +1,6 @@
 command: python3 -m qrtguard timeline
-captured: 2026-12-11 01:50 UTC
-base commit: 0e7a84f
+captured: 2026-12-11 01:56 UTC
+base commit: 57f3858
 worktree: uncommitted changes included
 ---
 == timeline (inheritance=on) — verdict: WARN — real-time budget at risk ==
